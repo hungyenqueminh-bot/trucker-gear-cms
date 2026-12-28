@@ -20,6 +20,8 @@ test('storefront loads current catalog, renders links and filters',async()=>{
  vm.runInContext(await readFile(new URL('../public/assets/storefront.js',import.meta.url),'utf8'),ctx);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(ids['#products'].children.length,5);
+ assert.equal(ids['#products'].children[0].children[0].href,'product.html?id=gear-1');
+ assert.equal(ids['#products'].children[0].children[1].children[0].children[0].href,'product.html?id=gear-1');
  assert.equal(ids['#products'].children[0].children[1].children[2].href,'https://amzn.to/example');
  assert.match(ids['#products'].children[1].children[1].children[2].href,/tag=example-20/);
  assert.equal(ids['#socials'].children[0].href,data.settings.youtube);

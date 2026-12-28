@@ -40,15 +40,17 @@ function render(){
  }
  for(const g of list){
   const el=document.createElement('article');el.className='product';
-  const photo=document.createElement('div');photo.className='product-image';
+  const detailUrl='product.html?id='+encodeURIComponent(g.id);
+  const photo=document.createElement('a');photo.className='product-image';photo.href=detailUrl;photo.setAttribute('aria-label','View details for '+g.name);
   const img=document.createElement('img');img.className='product-tile';img.src=asset(g.image);img.alt=g.alt||g.name;img.loading='lazy';photo.append(img);
   const tag=document.createElement('div');tag.className='tag';tag.textContent=g.category;photo.append(tag);
   const info=document.createElement('div');info.className='product-info';
-  const h=document.createElement('h3');h.textContent=g.name;
+  const h=document.createElement('h3');const titleLink=document.createElement('a');titleLink.href=detailUrl;titleLink.textContent=g.name;h.append(titleLink);
   const p=document.createElement('p');p.textContent=g.description;
   const a=document.createElement('a');a.className='product-link';a.href=amazonLink(g);a.target='_blank';a.rel='noopener noreferrer sponsored';a.textContent='Check on Amazon';
   const icon=document.createElement('span');icon.textContent='↗';icon.setAttribute('aria-hidden','true');a.append(icon);
-  info.append(h,p,a);el.append(photo,info);products.append(el);
+  const detail=document.createElement('a');detail.className='details-link';detail.href=detailUrl;detail.textContent='View product details →';
+  info.append(h,p,a,detail);el.append(photo,info);products.append(el);
  }
 }
 search.addEventListener('input',render);

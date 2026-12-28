@@ -1,8 +1,21 @@
-# TRUCKER GEAR — American Edition + CMS
+# TRUCKER GEAR V6.1
+
+Bắt đầu với [hướng dẫn cập nhật V6.1](HUONG_DAN_V6_1.md).
+
+# TRUCKER GEAR — American Edition + CMS v5
+
+**Đang dùng TRUCKER GEAR? Hãy đọc UPGRADE_V5_VI.md trước.** Không tạo app mới hoặc đặt lại dữ liệu.
+
 
 ## 1. Những gì có trong bản này
 
+- **V5: Nhập hàng loạt sản phẩm trong Admin bằng Excel (.xlsx) và ZIP ảnh/video.** Xem trước, kiểm tra trùng, thêm/cập nhật theo SKU, lưu theo nhóm. Có file Excel mẫu để tải trực tiếp. Xem UPGRADE_V5_VI.md.
+
+- The Rigs Journal: bài viết theo hãng xe, trang đọc riêng, Admin quản lý nội dung, ảnh, nguồn, bản nháp và link Amazon.
+
+
 - Trang bán hàng tiếng Anh cho người xem Mỹ, giữ banner Peterbilt/Kenworth, tông than và cam, bộ lọc và tìm kiếm.
+- Trang chi tiết sản phẩm riêng, gallery 1–8 ảnh, phóng to, mô tả dài, video MP4 tối đa 15 MB hoặc YouTube, nút Checkout on Amazon và công bố affiliate.
 - Trang quản trị tiếng Việt: thêm, sửa, xóa, ẩn/hiện, sắp thứ tự sản phẩm, sửa mô tả và link Amazon Affiliate, tải ảnh sản phẩm.
 - Cài đặt chung: Amazon Tracking ID, thay ảnh banner/2 xe, gắn YouTube và Facebook.
 - Dữ liệu được lưu trên Netlify Blobs. Bấm lưu trong Admin là cập nhật dữ liệu online; không cần sửa code, push GitHub hay deploy lại mỗi lần.
@@ -44,7 +57,7 @@ Mở thư mục đã giải nén. Ngay bên trong phải thấy:
    - Base directory: để trống (gốc repository).
    - Publish directory: public.
    - Functions directory: netlify/functions.
-   - Build command: node --check public/assets/storefront.js && node --check public/admin/admin.js
+   - Build command: xem netlify.toml (kiểm tra JavaScript và chạy test).
    - Netlify tự cài @netlify/blobs khi build.
 6. Tiếp tục Deploy/Publish. Nếu Netlify hỏi website riêng tư/công khai, chọn public cho trang bán hàng, nhưng không để lộ mật khẩu.
 7. Chờ trạng thái Published. Mở đường dẫn .netlify.app thực tế của dự án. Tên miền phụ phụ thuộc khả dụng.
@@ -54,7 +67,7 @@ Mở thư mục đã giải nén. Ngay bên trong phải thấy:
 1. Vào Project configuration (App settings) → Environment variables.
 2. Chọn Add a variable / New variable.
 3. Key: ADMIN_PASSWORD
-4. Value: tự tạo một mật khẩu NGẪU NHIÊN duy nhất 24–128 ký tự ASCII (chữ, số, ký hiệu không có khoảng trắng). Nên dùng trình quản lý mật khẩu.
+4. Value: tự tạo một mật khẩu NGẪU NHIÊN duy nhất 8–24 ký tự ASCII (chữ, số, ký hiệu không có khoảng trắng). Khuyến nghị 16–24 ký tự và dùng trình quản lý mật khẩu.
 5. Đánh dấu sensitive/secret nếu có. Nếu được chọn scope, chọn Functions; ưu tiên giá trị chỉ ở Production. Gói Free có thể không cho đặt scope riêng.
 6. Lưu. Vào Deploys → Trigger deploy / Deploy project để áp dụng biến môi trường.
 7. KHÔNG điền mật khẩu vào HTML, GitHub, file ZIP, đường dẫn URL hoặc gửi mật khẩu qua chat. Không dùng mật khẩu ví dụ. Đăng nhập chỉ ở HTTPS tên miền chính thức của bạn.
@@ -69,18 +82,22 @@ Nhập ADMIN_PASSWORD. Lần đầu sẽ thấy sáu mục sản phẩm mẫu. K
 
 ## 3. Cách sử dụng hằng ngày
 
+### Nhập hàng loạt sản phẩm
+
+Chọn **Nhập Excel + ZIP** ở trang Sản phẩm. Tải mẫu, điền sheet Products, ghép ảnh theo thư mục, kiểm tra rồi nhập các dòng hợp lệ. Xem hướng dẫn chi tiết trong UPGRADE_V5_VI.md.
+
 ### Thêm sản phẩm
 
 1. Đăng nhập /admin/.
 2. Bấm + Thêm sản phẩm.
 3. Điền tên, danh mục (có thể gõ danh mục mới), mô tả tiếng Anh, link affiliate Amazon.
-4. Chọn ảnh JPG/PNG/WebP từ máy tính; điền mô tả ảnh nếu muốn.
+4. Chọn 1–8 ảnh JPG/PNG/WebP từ máy tính; đổi thứ tự để chọn ảnh bìa, điền mô tả ảnh nếu muốn. Thêm mô tả chi tiết (tối đa 5.000 ký tự) và video MP4/YouTube nếu có.
 5. Chọn Hiển thị trên website.
 6. Bấm Lưu sản phẩm; đợi thông báo thành công rồi làm mới trang công khai.
 
 ### Sửa, ẩn, xóa, sắp thứ tự
 
-- Sửa: đổi thông tin, đường dẫn, hình ảnh. Ảnh không chọn lại sẽ được giữ nguyên.
+- Sửa: đổi thông tin, đường dẫn, hình ảnh. Ảnh và video không thay đổi sẽ được giữ nguyên.
 - Ẩn/Hiện: thay trạng thái hiển thị cho khách, không mất nội dung.
 - Xóa: xác nhận; sản phẩm bị loại khỏi danh mục. Ảnh đã tải vẫn được giữ trong Blobs để không làm hỏng ảnh dùng chung.
 - ↑ / ↓: thay thứ tự sản phẩm trên trang chủ.
@@ -108,7 +125,7 @@ Link sản phẩm riêng được ưu tiên. Nếu để trống, nút dẫn đ�
 
 ## 5. Kiểm thử
 
-Đã kiểm tra cú pháp JS, tham chiếu HTML, tệp ảnh và 3 nhóm kiểm thử backend với kho lưu trữ giả lập và 1 nhóm kiểm thử logic trang bán hàng: quyền truy cập, tải ảnh, tạo/sửa/ẩn/xóa/sắp thứ tự, liên kết và kiểm tra dữ liệu không hợp lệ. Chưa kiểm thử với tài khoản Netlify hoặc CDN thật, cũng chưa xác minh trực quan qua trình duyệt trên môi trường này. Khi triển khai lần đầu, cần kiểm tra thực tế bằng cách đăng nhập, lưu một sản phẩm thử và mở trang công khai ở tab khác.
+Đã chạy 28 kiểm thử Node với kho lưu trữ mô phỏng và bổ sung kiểm tra luồng Excel/ZIP qua DOM/API mô phỏng. Chưa kiểm thử qua trình duyệt thật hoặc tài khoản Netlify/CDN thật; sau triển khai hãy nhập thử 2–5 sản phẩm ẩn trước khi đưa lên trang công khai. 
 
 Tài liệu chính thức: 
 https://docs.netlify.com/start/quickstarts/deploy-from-repository/

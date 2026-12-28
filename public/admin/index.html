@@ -6,8 +6,11 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#20211e">
 <title>Quản trị | Trucker Gear</title>
-<link rel="stylesheet" href="admin.css">
-<script src="admin.js" defer></script>
+<link rel="stylesheet" href="admin.css?v=5">
+<script src="/assets/shopping-core.js" defer></script>
+<script src="admin61.js?v=61" defer></script>
+<script src="rig-admin.js" defer></script>
+<script type="module" src="bulk-admin.js?v=61"></script>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="../"><span class="mark">TG</span><span>TRUCKER<b>GEAR</b></span></a><a class="visit" href="../" target="_blank" rel="noopener">Mở website ↗</a><button class="secondary" id="logout" hidden>Đăng xuất</button></header>
@@ -18,7 +21,7 @@
 <h2>Đăng nhập quản trị</h2>
 <p>Nhập mật khẩu bạn đã cài đặt trên Netlify.</p>
 <form id="loginForm">
-<label for="password">Mật khẩu</label><input type="password" id="password" name="password" autocomplete="current-password" required minlength="24" maxlength="128" placeholder="Mật khẩu quản trị">
+<label for="password">Mật khẩu</label><input type="password" id="password" name="password" autocomplete="current-password" required minlength="8" maxlength="24" placeholder="Mật khẩu quản trị (8–24 ký tự)">
 <label class="check"><input type="checkbox" id="showPassword"> Hiện mật khẩu</label>
 <button type="submit" class="primary" id="loginBtn">Đăng nhập</button>
 </form>
@@ -30,18 +33,26 @@
 <div class="sidebar">
 <div class="side-title">QUẢN TRỊ WEBSITE</div>
 <button class="nav active" data-tab="products">Sản phẩm</button>
+<button class="nav" data-tab="articles">Bài viết — The Rigs</button>
 <button class="nav" data-tab="settings">Hình ảnh &amp; cài đặt</button>
-<button class="nav" id="refresh">Tải dữ liệu mới</button>
+<button class="nav" id="v61CatsOpen">Quản lý danh mục</button><button class="nav" id="v6StatsOpen">Lượt bấm trong phiên</button><button class="nav" id="refresh">Tải dữ liệu mới</button>
 <div class="side-note">Thay đổi sau khi lưu thành công sẽ hiển thị trên website.</div>
 </div>
 <div class="workspace">
 <div id="notice" class="message" role="status" hidden></div>
 <section id="productsPanel">
-<div class="section-header"><div><h1>Sản phẩm</h1><p>Quản lý sản phẩm đang giới thiệu đến khách hàng.</p></div><button class="primary" id="add">+ Thêm sản phẩm</button></div>
+<div class="section-header"><div><h1>Sản phẩm</h1><p>Quản lý sản phẩm đang giới thiệu đến khách hàng.</p></div><div class="product-header-actions"><button class="secondary" id="bulkOpen">Nhập Excel + ZIP</button><button class="primary" id="add">+ Thêm sản phẩm</button></div></div>
 <div class="metrics"><div><span id="total">0</span><small>Tổng sản phẩm</small></div><div><span id="live">0</span><small>Đang hiển thị</small></div><div><span id="hiddenCount">0</span><small>Đã ẩn</small></div></div>
 <div class="toolbar"><input type="search" id="search" placeholder="Tìm tên, danh mục…" aria-label="Tìm sản phẩm"><select id="categoryFilter" aria-label="Lọc danh mục"></select><button class="secondary" id="export">Xuất dữ liệu JSON</button></div>
 <div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Đường dẫn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="productRows"></tbody></table><p class="empty" id="empty" hidden>Không có sản phẩm phù hợp.</p></div>
 <p class="hint">Dùng ↑ ↓ để đổi thứ tự hiển thị. Nút Ẩn giữ sản phẩm trong danh mục quản trị nhưng không hiển thị cho khách.</p>
+</section>
+<section id="articlesPanel" hidden>
+<div class="section-header"><div><h1>Bài viết — The Rigs</h1><p>Quản lý bài báo, lịch sử và giới thiệu các dòng xe Mỹ.</p></div><button class="primary" id="addArticle">+ Thêm bài viết</button></div>
+<div class="metrics"><div><span id="articleTotal">0</span><small>Tổng bài viết</small></div><div><span id="articlePublished">0</span><small>Đang hiển thị</small></div><div><span id="articleDrafts">0</span><small>Bản nháp</small></div></div>
+<div class="toolbar"><input type="search" id="articleSearch" placeholder="Tìm bài viết, hãng xe…" aria-label="Tìm bài viết"><select id="articleFilter" aria-label="Lọc hãng xe"></select><button class="secondary" id="exportArticles">Xuất bài viết JSON</button></div>
+<div class="table-wrap"><table><thead><tr><th>Bài viết</th><th>Hãng xe</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="articleRows"></tbody></table><p class="empty" id="articleEmpty" hidden>Không có bài viết phù hợp.</p></div>
+<p class="hint">Chọn Ẩn để giữ bản nháp. Dùng ↑ ↓ thay thứ tự bài trên trang. Thao tác lưu không cần triển khai lại website.</p>
 </section>
 <section id="settingsPanel" hidden>
 <div class="section-header"><div><h1>Hình ảnh &amp; cài đặt</h1><p>Cập nhật banner xe tải và liên kết chung.</p></div></div>
@@ -63,16 +74,76 @@
 <div class="dialog-head"><h2 id="editorTitle">Thêm sản phẩm</h2><button type="button" class="close" aria-label="Đóng" id="closeEditor">×</button></div>
 <div class="dialog-body">
 <div class="fields"><div><label for="name">Tên sản phẩm *</label><input id="name" maxlength="120" required placeholder="NOCO Boost GBX155"></div><div><label for="category">Danh mục *</label><input id="category" maxlength="50" required list="categories" placeholder="Roadside"><datalist id="categories"></datalist></div></div>
-<label for="description">Mô tả bằng tiếng Anh *</label><textarea id="description" rows="3" required maxlength="700" placeholder="Practical features and buyer considerations…"></textarea>
-<label for="affiliate">Amazon Affiliate Link</label><input type="url" id="affiliate" maxlength="2048" placeholder="https://amzn.to/...">
+<label for="description">Mô tả ngắn bằng tiếng Anh *</label><textarea id="description" rows="3" required maxlength="700" placeholder="Practical features and buyer considerations…"></textarea>
+<label for="details">Mô tả chi tiết sản phẩm (tiếng Anh)</label><textarea id="details" rows="6" maxlength="5000" placeholder="Features, specifications, benefits, compatibility…"></textarea><p class="hint">Tối đa 5.000 ký tự. Nếu bỏ trống, trang chi tiết sẽ dùng mô tả ngắn.</p>
+<div class="media-panel v6-fields"><h3>Thông tin nâng cao V6</h3><p class="hint">Các trường này không bắt buộc. Sản phẩm cũ vẫn hiển thị nếu chưa bổ sung.</p>
+<div class="fields"><div><label for="v61Brand">Thương hiệu</label><input id="v61Brand" maxlength="70"></div><div><label for="v61Price">Giá tham khảo USD (chỉ nhập khi có nguồn được phép sử dụng)</label><input id="v61Price" type="number" min="0" step="0.01" placeholder="Để trống nếu chưa có giá"></div></div><div class="fields"><div><label for="v6ShortTitle">Tên ngắn hiển thị trên thẻ</label><input id="v6ShortTitle" maxlength="120" placeholder="Tên đầy đủ vẫn giữ nguyên"></div><div><label for="v6Subcategory">Danh mục con</label><input id="v6Subcategory" list="v6Subcategories" maxlength="70" placeholder="Tự phân loại theo tên nếu để trống"><datalist id="v6Subcategories"></datalist></div></div>
+<label class="check"><input type="checkbox" id="v6Featured"> Featured Gear — hiển thị nổi bật trên trang chủ</label>
+<label for="v6Features">Điểm nổi bật (mỗi dòng một ý)</label><textarea id="v6Features" rows="4" maxlength="1500" placeholder="Example: Compact design"></textarea>
+<label for="v6Specs">Thông số (mỗi dòng tên: giá trị)</label><textarea id="v6Specs" rows="4" maxlength="1800" placeholder="Voltage: 12V&#10;Weight: ..."></textarea>
+<div class="fields"><div><label for="v6BestFor">Phù hợp với ai / nhu cầu nào?</label><textarea id="v6BestFor" rows="2" maxlength="500"></textarea></div><div><label for="v6Compatibility">Tương thích / lưu ý</label><textarea id="v6Compatibility" rows="2" maxlength="500"></textarea></div></div>
+</div><label for="affiliate">Amazon Affiliate Link</label><input type="url" id="affiliate" maxlength="2048" placeholder="https://amzn.to/...">
 <p class="hint">Dán liên kết đầy đủ hoặc link rút gọn từ Amazon Associates. Nếu để trống, nút sẽ mở kết quả tìm kiếm Amazon.</p>
-<label for="query">Từ khóa tìm kiếm dự phòng</label><input id="query" maxlength="200" placeholder="heavy duty truck jump starter">
-<div class="upload"><img id="productPreview" alt="Ảnh sản phẩm" hidden><div><label for="imageFile">Ảnh sản phẩm *</label><input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp"><p class="hint">Chọn JPG, PNG, WebP; hệ thống nén ảnh lớn trước khi gửi. Hãy dùng ảnh có quyền sử dụng.</p></div></div>
+<p class="hint" id="v6Asin"></p><label for="query">Từ khóa tìm kiếm dự phòng</label><input id="query" maxlength="200" placeholder="heavy duty truck jump starter">
+<div class="media-panel">
+<div class="media-heading"><h3>Ảnh sản phẩm *</h3><span id="galleryCount">0 / 8</span></div>
+<p class="hint">Giữ chuột trên ảnh, kéo rồi thả vào vị trí muốn đổi. Ảnh ở vị trí đầu tiên sẽ là ảnh bìa.</p>
+<div id="galleryEditor" class="gallery-editor"></div>
+<div id="galleryReorderStatus" class="gallery-reorder-status" role="status" aria-live="polite"></div>
+<label for="imageFile">Thêm ảnh từ máy tính</label><input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp" multiple>
+<p class="hint">Chọn 1–8 ảnh (tính cả ảnh chính). Ảnh đầu tiên là ảnh bìa trên trang chủ. Có thể dùng nút mũi tên để đổi vị trí hoặc nút Xóa để bỏ ảnh. JPG, PNG, WebP; hệ thống nén ảnh lớn.</p>
+</div>
+<div class="media-panel">
+<h3>Video review (không bắt buộc)</h3>
+<label for="videoMode">Nguồn video</label><select id="videoMode"><option value="none">Không có video</option><option value="upload">Tải video MP4 từ máy tính</option><option value="youtube">Dán liên kết YouTube</option></select>
+<div id="videoUploadFields" hidden><p id="existingVideo" class="hint" hidden></p><label for="videoFile">Chọn file MP4</label><input type="file" id="videoFile" accept="video/mp4,.mp4"><p class="hint">Tối đa 15 MB. Khuyên dùng MP4 H.264/AAC; video dài hơn nên tải lên YouTube.</p></div>
+<div id="youtubeFields" hidden><label for="youtubeReview">Link video YouTube</label><input id="youtubeReview" maxlength="300" placeholder="https://www.youtube.com/watch?v=..."><p class="hint">Hỗ trợ link video, Shorts và youtu.be; cần bật cho phép nhúng.</p></div>
+<p class="hint" id="uploadProgress" role="status" hidden></p>
+</div>
 <label for="alt">Mô tả ảnh (alt text)</label><input id="alt" maxlength="200" placeholder="Portable jump starter and cables">
 <label class="check"><input type="checkbox" id="enabled" checked> Hiển thị trên website</label>
 <p class="message" id="editorError" role="alert" hidden></p>
 </div>
 <div class="dialog-foot"><button type="button" class="secondary" id="cancelEditor">Hủy</button><button type="submit" class="primary" id="saveProduct">Lưu sản phẩm</button></div>
 </form></dialog>
-</body>
+<dialog id="articleEditor"><form id="articleForm">
+<div class="dialog-head"><h2 id="articleEditorTitle">Thêm bài viết</h2><button type="button" class="close" id="closeArticle" aria-label="Đóng">×</button></div>
+<div class="dialog-body">
+<label for="articleTitle">Tiêu đề bài viết *</label><input id="articleTitle" maxlength="180" required placeholder="Kenworth W900: The King of the Road">
+<div class="fields article-fields"><div><label for="articleBrand">Hãng xe / chuyên mục *</label><input id="articleBrand" maxlength="60" required list="articleBrands" placeholder="Kenworth"><datalist id="articleBrands"></datalist></div><div><label for="articleModel">Dòng xe (không bắt buộc)</label><input id="articleModel" maxlength="100" placeholder="W900 / W990"></div></div>
+<label for="articleExcerpt">Đoạn giới thiệu ngắn *</label><textarea id="articleExcerpt" rows="3" required maxlength="600" placeholder="A short introduction for the article card…"></textarea>
+<label for="articleBody">Nội dung bài báo *</label><textarea id="articleBody" rows="12" maxlength="16000" required placeholder="## The story begins&#10;Write your article here…&#10;&#10;## What makes it special&#10;- Feature one&#10;- Feature two"></textarea><div class="article-help"><span>Xuống dòng trống để tách đoạn; dùng ## cho tiêu đề phụ, ### cho tiêu đề nhỏ và - cho gạch đầu dòng.</span><span id="articleCharCount">0 / 16.000</span></div>
+<div class="media-panel"><h3>Ảnh bìa bài viết *</h3><img id="articleCoverPreview" class="article-cover-preview" alt="Ảnh bìa xem trước" hidden><label for="articleCoverPreset">Dùng ảnh có sẵn</label><select id="articleCoverPreset"><option value="">Không thay ảnh đã lưu</option><option value="/assets/peterbilt.webp">Peterbilt</option><option value="/assets/kenworth.webp">Kenworth</option><option value="/assets/hero.webp">American long-haul truck</option></select><label for="articleCoverFile">Hoặc tải ảnh JPG, PNG, WebP</label><input type="file" id="articleCoverFile" accept="image/jpeg,image/png,image/webp"><p class="hint">Ảnh mới sẽ thay ảnh cũ. Nên dùng ảnh ngang và ảnh bạn có quyền sử dụng.</p></div>
+<label for="articleAlt">Mô tả ảnh (alt text)</label><input id="articleAlt" maxlength="200" placeholder="Classic Peterbilt 379 at sunset">
+<label for="articleSources">Nguồn tham khảo (tùy chọn)</label><textarea id="articleSources" rows="3" placeholder="Tên nguồn | https://...&#10;https://..."></textarea><p class="hint">Mỗi dòng một nguồn HTTPS; tối đa 5 nguồn. Có thể nhập đường link đơn lẻ.</p>
+<div class="media-panel"><h3>Amazon Affiliate (tùy chọn)</h3><label for="articleAffiliate">Link Amazon</label><input id="articleAffiliate" type="url" maxlength="2048" placeholder="https://amzn.to/..."><label for="articleAffiliateLabel">Tên nút</label><input id="articleAffiliateLabel" maxlength="80" placeholder="Check on Amazon"><p class="hint">Nếu có link, trang bài viết hiển thị nút Amazon và thông báo hoa hồng.</p></div>
+<label class="check"><input type="checkbox" id="articleEnabled"> Xuất bản / hiển thị trên website</label>
+<p class="message" id="articleError" role="alert" hidden></p>
+</div>
+<div class="dialog-foot"><button type="button" class="secondary" id="cancelArticle">Hủy</button><button type="submit" class="primary" id="saveArticle">Lưu bài viết</button></div>
+</form></dialog>
+<dialog id="bulkDialog" aria-labelledby="bulkTitle">
+<div class="dialog-head"><div><h2 id="bulkTitle">Nhập hàng loạt sản phẩm</h2><p class="bulk-subtitle">Excel + ZIP ảnh và video</p></div><button type="button" class="close" id="bulkClose" aria-label="Đóng">×</button></div>
+<div class="dialog-body bulk-body">
+<div class="bulk-intro"><div><strong>1. Chuẩn bị dữ liệu</strong><p>Điền sheet Products; mỗi dòng là một sản phẩm. Tối đa 100 dòng mỗi lần và 250 sản phẩm trên website.</p></div><a class="secondary" href="templates/TRUCKER_GEAR_Bulk_Import.xlsx" download>Tải mẫu Excel ↓</a></div>
+<div class="bulk-files">
+<div class="bulk-file"><label for="bulkExcel">File Excel (.xlsx) *</label><input type="file" id="bulkExcel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><p class="hint">Tối đa 10 MB. Không đổi tên sheet Products hoặc tên cột. Dán URL thật, không dùng công thức.</p></div>
+<div class="bulk-file"><label for="bulkZip">File ZIP ảnh / MP4</label><input type="file" id="bulkZip" accept=".zip,application/zip,application/x-zip-compressed"><p class="hint">ZIP cần cho sản phẩm mới. Tối đa 250 MB (300 MB sau giải nén).</p></div>
+</div>
+<div class="bulk-example"><code>Images/GB50/01.jpg</code><code>Images/GB50/02.jpg</code><code>Images/GB50/review.mp4</code><p>Trong Excel: image_folder = GB50. Ảnh sắp theo tên file; ảnh đầu là ảnh bìa. Mỗi sản phẩm 1–8 ảnh. Dùng ảnh được phép sử dụng.</p></div>
+<label class="check"><input type="checkbox" id="bulkUpdate"> Cho phép cập nhật sản phẩm có SKU trùng</label>
+<p class="hint bulk-warning">Mặc định bỏ qua SKU hoặc tên đã có. Nếu cập nhật theo SKU, các trường Excel sẽ thay thế thông tin cũ (kể cả ô trống); để image_folder trống để giữ ảnh hiện tại. enabled trống = ẩn. Video trống = xóa liên kết video cũ.</p>
+<div class="bulk-step"><strong>2. Kiểm tra và xem trước</strong><button class="secondary" type="button" id="bulkPreview">Kiểm tra dữ liệu</button></div>
+<p id="bulkMessage" class="message" role="status" aria-live="polite" hidden></p>
+<div id="bulkSummary" hidden>
+<div class="bulk-stats"><div><span id="bulkAdds">0</span><small>Thêm mới</small></div><div><span id="bulkUpdates">0</span><small>Cập nhật</small></div><div><span id="bulkSkipped">0</span><small>Bỏ qua</small></div><div><span id="bulkErrors">0</span><small>Có lỗi</small></div></div>
+<p id="bulkReviewHint" class="hint">Chỉ các dòng hợp lệ mới được nhập. Kiểm tra trạng thái hiển thị và cảnh báo trước khi xác nhận.</p>
+<div class="bulk-table-wrap"><table class="bulk-table"><thead><tr><th>Dòng / SKU</th><th>Sản phẩm</th><th>Ảnh / video</th><th>Trạng thái</th></tr></thead><tbody id="bulkRows"></tbody></table></div>
+</div>
+<div id="bulkProgress" class="bulk-progress" hidden><progress id="bulkProgressBar" max="100" value="0"></progress><p id="bulkProgressText" role="status" aria-live="polite"></p></div>
+</div>
+<div class="dialog-foot bulk-foot"><span id="bulkFooterHint" class="hint">Chưa kiểm tra dữ liệu.</span><button type="button" class="secondary" id="bulkCancel">Đóng</button><button class="primary" type="button" id="bulkImport" disabled>Nhập sản phẩm</button></div>
+</dialog>
+<dialog id="v6Stats"><div class="dialog-head"><h2>Thống kê lượt bấm Amazon</h2><button class="close" type="button" id="v6StatsClose" aria-label="Đóng">×</button></div><div class="dialog-body"><div class="metrics"><div><span id="v6TotalClicks">0</span><small>Tổng lượt bấm phiên duyệt web</small></div></div><p class="hint">Chỉ đếm lượt bấm nút trên trang khách hàng trong phiên duyệt web này. Không phải số đơn hàng hay tiền hoa hồng thực tế.</p><div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Lượt bấm</th></tr></thead><tbody id="v6StatRows"></tbody></table></div></div><div class="dialog-foot"><button class="secondary" type="button" id="v6StatsDone">Đóng</button></div></dialog>
+<dialog id="v61Cats" style="width:min(760px,94vw);max-height:85vh;overflow:auto;padding:24px"><h2>Quản lý danh mục</h2><p>Thêm, đổi tên, sắp xếp. Không xóa danh mục đang có sản phẩm.</p><div id="v61CatRows"></div><button type="button" id="v61AddCat">+ Danh mục chính</button> <button type="button" id="v61SaveCats" class="primary">Lưu danh mục</button> <button type="button" id="v61CancelCats">Hủy</button><p id="v61CatError" role="alert"></p></dialog></body>
 </html>
