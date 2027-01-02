@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let password='',catalog=null,revision='',busy=false,editingId=null,previewUrls=new Map(),settingsDirty=false;
-const imageKeys=['hero','peterbilt','kenworth'];
+const imageKeys=['hero','bandit','convoy','dukes'];
 const editor=$('editor');
 let gallery=[],galleryUrls=[],uploadedVideo='',galleryDrag=null;
 const VIDEO_CHUNK=2*1024*1024,VIDEO_MAX=15*1024*1024;
@@ -15,7 +15,7 @@ function setBusy(value){
  if(value)clearGalleryDrag();
  for(const card of $('galleryEditor').children)card.draggable=!value&&gallery.length>1;
  document.querySelectorAll('button').forEach(b=>b.disabled=value);
- for(const d of [editor,$('articleEditor'),$('bulkDialog')])d?.querySelectorAll('input,textarea,select').forEach(el=>el.disabled=value);
+ for(const d of [editor,$('articleEditor')])d?.querySelectorAll('input,textarea,select').forEach(el=>el.disabled=value);
 }
 function preview(inputId,previewId,fallback){
  const input=$(inputId),img=$(previewId);
@@ -70,14 +70,14 @@ function renderProducts(){
  filter.replaceChildren(new Option('Tất cả danh mục',''),...cats.map(c=>new Option(c,c)));
  filter.value=cats.includes(old)?old:'';
  const term=$('search').value.trim().toLowerCase(),rows=$('productRows');rows.replaceChildren();
- const visible=list.filter(p=>(!filter.value||p.category===filter.value)&&(p.name+' '+p.category+' '+p.description).toLowerCase().includes(term));
+ const visible=list.filter(p=>(!filter.value||p.category===filter.value)&&(p.name+' '+p.category+' '+p.movie+' '+p.description).toLowerCase().includes(term));
  $('empty').hidden=visible.length!==0;
  for(const item of visible){
   const tr=document.createElement('tr');
   const td1=document.createElement('td'),wrap=document.createElement('div');wrap.className='product-name';
   const img=document.createElement('img');img.className='thumb';img.src=item.image;img.alt=item.alt;img.loading='lazy';
-  const name=document.createElement('div');name.append(text('strong',item.name),text('small','SKU: '+item.id,'sku-label'),text('small',(item.images?.length||1)+' ảnh'+(item.video||item.youtubeId?' · Có video':'')),text('small',item.description.length>72?item.description.slice(0,72)+'…':item.description));wrap.append(img,name);td1.append(wrap);
-  const category=text('td',item.category);
+  const name=document.createElement('div');name.append(text('strong',item.name),text('small',(item.images?.length||1)+' ảnh'+(item.video||item.youtubeId?' · Có video':'')),text('small',item.description.length>72?item.description.slice(0,72)+'…':item.description));wrap.append(img,name);td1.append(wrap);
+  const category=text('td',item.category+' / '+(item.movie||'Classic road culture'));
   const link=document.createElement('td');link.className='link-state';
   if(item.affiliateUrl){const a=text('a','Mở Amazon ↗');a.href=item.affiliateUrl;a.target='_blank';a.rel='noopener noreferrer';link.append(a)}
   else link.append(text('small','Tìm kiếm Amazon'));
@@ -128,8 +128,10 @@ function openEditor(item=null){
  $('editorTitle').textContent=item?'Sửa sản phẩm':'Thêm sản phẩm';
  $('editForm').reset();message('editorError');
  $('details').value=item?.details||'';
+ $('movie').value=item?.movie||'';
+ $('movieOptions').replaceChildren(...[...new Set(['Smokey and the Bandit','Convoy','The Dukes of Hazzard','Classic road culture',...catalog.products.map(p=>p.movie)])].filter(Boolean).map(m=>new Option(m,m)));
  $('name').value=item?.name||'';$('category').value=item?.category||'';$('description').value=item?.description||'';$('affiliate').value=item?.affiliateUrl||'';$('query').value=item?.query||'';$('alt').value=item?.alt||'';$('enabled').checked=item?.enabled??true;
- const cats=[...new Set(['Roadside','Cab comfort','Technology','Safety','Truck accessories','Trucker lifestyle',...catalog.products.map(p=>p.category)])];
+ const cats=[...new Set(['Diecast & collectibles','Vintage apparel','Garage & decor','CB radios & gear','Movie night','Model kits',...catalog.products.map(p=>p.category)])];
  $('categories').replaceChildren(...cats.map(c=>new Option(c,c)));
  gallery=(item?.images?.length?item.images:item?.image?[item.image]:[]).map(path=>({path}));
  uploadedVideo=item?.video||'';
@@ -237,15 +239,15 @@ function getYoutubeId(value){
  if(!/^[A-Za-z0-9_-]{11}$/.test(id||''))throw Error('Link video YouTube không hợp lệ.');
  return id;
 }
-async function uploadVideo(file,onProgress=msg=>message('uploadProgress',msg)){
+async function uploadVideo(file){
  if(file.size>VIDEO_MAX||file.size<16)throw Error('Video MP4 phải nhỏ hơn hoặc bằng 15 MB.');
  if(file.type!=='video/mp4'&&!file.name.toLowerCase().endsWith('.mp4'))throw Error('Chỉ nhận file MP4.');
  const id=crypto.randomUUID(),parts=Math.ceil(file.size/VIDEO_CHUNK);
  for(let i=0;i<parts;i++){
-  onProgress('Đang tải video: '+Math.round(i/parts*100)+'%');
+  message('uploadProgress','Đang tải video: '+Math.round(i/parts*100)+'%');
   await api('/api/video-upload?id='+id+'&size='+file.size+'&part='+i,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file.slice(i*VIDEO_CHUNK,(i+1)*VIDEO_CHUNK)});
  }
- onProgress('Đang hoàn tất video…');
+ message('uploadProgress','Đang hoàn tất video…');
  const r=await api('/api/video-upload?id='+id+'&size='+file.size+'&finish=1',{method:'POST'});return r.video;
 }
 
@@ -288,7 +290,7 @@ $('editForm').addEventListener('submit',async e=>{
    video=uploadedVideo;
   }
   message('uploadProgress','Đang lưu dữ liệu sản phẩm…');
-  const item={id:existing?.id||crypto.randomUUID(),name:$('name').value.trim(),category:$('category').value.trim(),description:$('description').value.trim(),details:$('details').value.trim(),affiliateUrl:$('affiliate').value.trim(),query:$('query').value.trim(),image:images[0],images,video,youtubeId,alt:$('alt').value.trim(),enabled:$('enabled').checked};
+  const item={id:existing?.id||crypto.randomUUID(),name:$('name').value.trim(),category:$('category').value.trim(),movie:$('movie').value.trim(),description:$('description').value.trim(),details:$('details').value.trim(),affiliateUrl:$('affiliate').value.trim(),query:$('query').value.trim(),image:images[0],images,video,youtubeId,alt:$('alt').value.trim(),enabled:$('enabled').checked};
   const next=structuredClone(catalog);
   const idx=next.products.findIndex(p=>p.id===item.id);
   if(idx>=0) next.products[idx]=item;else next.products.unshift(item);
@@ -316,9 +318,9 @@ $('settingsForm').addEventListener('submit',async e=>{
 });
 $('export').addEventListener('click',()=>{
  const blob=new Blob([JSON.stringify(catalog,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=u;a.download='trucker-gear-catalog-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ a.href=u;a.download='cb-rewind-catalog-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 });
-window.addEventListener('beforeunload',e=>{if(settingsDirty||editor.open||$('articleEditor').open||$('bulkDialog')?.open){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(settingsDirty||editor.open||$('articleEditor').open){e.preventDefault();e.returnValue=''}});
 if(location.protocol==='file:'){
  $('loginBtn').disabled=true;message('loginError','Đây là bản mở từ máy tính. Cần triển khai Netlify Functions và đặt ADMIN_PASSWORD để quản trị online.',true);
 }

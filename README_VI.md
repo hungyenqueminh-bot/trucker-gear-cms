@@ -1,137 +1,42 @@
-## Phiên quản trị V6.1.3
-Đăng nhập một lần trên cùng tên miền. Phiên có hiệu lực 1 giờ và được gia hạn trước mỗi lần bắt đầu nhập hàng loạt. Mở lại trang sẽ khôi phục phiên còn hạn. Giữ tab mở cho tới khi nhập xong vì file đang tải thuộc tab hiện tại. Đăng xuất thu hồi phiên. Khi có lỗi API, Admin hiển thị đường dẫn và mã HTTP để tra cứu. Cập nhật bằng cách đưa toàn bộ mã nguồn vào repo hiện tại rồi chờ deploy Published.
+# OUTLAW GEAR V2.1 — Hướng dẫn tiếng Việt
 
-# TRUCKER GEAR V6.1
+Website affiliate phim đường trường Mỹ, giữ lại giao diện và kho dữ liệu bản cũ. Kèm 9 sản phẩm mẫu, 9 bài viết mẫu tiếng Anh cho Smokey and the Bandit, Convoy và The Dukes of Hazzard. Ảnh mẫu là minh họa, không phải ảnh sản phẩm thật hay ảnh phim chính thức.
 
-Bắt đầu với [hướng dẫn cập nhật V6.1](HUONG_DAN_V6_1.md).
+## Cập nhật App ĐANG CÓ trên Netlify (khuyến nghị)
+1. Vào trang quản trị OUTLAW GEAR cũ, xuất dữ liệu JSON sản phẩm để lưu dự phòng. Tải về các ảnh/video gốc nếu cần. Bản JSON không chứa file ảnh/video.
+2. Giải nén OUTLAW_GEAR_V2_1_Netlify.zip trên máy tính.
+3. Mở đúng repository GitHub đã liên kết với App OUTLAW GEAR (không phải TRUCKER GEAR). Chọn Add file → Upload files.
+4. Kéo toàn bộ nội dung thư mục đã giải nén lên GitHub, gồm các thư mục public, netlify, tests và file netlify.toml, package.json, README_VI.md, .gitignore. Giữ nguyên thư mục và đường dẫn. Commit changes lên nhánh đang triển khai (thường là main). Nếu được hỏi ghi đè, cập nhật các file cùng tên.
+5. Netlify tự build khi kết nối GitHub và auto publishing được bật. Không cần import App mới. Vào Activity / Builds and deploy để kiểm tra lần triển khai mới thành công. Nếu chưa có deploy mới, kiểm tra đúng repository và nhánh production; nếu có Trigger deploy, có thể triển khai từ commit mới nhất. Không tạo App khác chỉ để cập nhật. Sau khi Published, mở /admin/ và nhấn Ctrl+F5.
+6. Mở domain cũ; kiểm tra trang sản phẩm, phim và /admin/. Tên kho Blobs và khóa catalog được giữ nguyên. Trên cùng App, dữ liệu cũ không cần nhập lại; ảnh cũ được giữ và tự tương thích dạng 1 ảnh.
+7. Nếu thay App/tài khoản, không giả định dữ liệu Blobs sẽ tự chuyển. Cần sao lưu và di chuyển riêng. Không xóa App cũ trước khi kiểm tra.
 
-# TRUCKER GEAR — American Edition + CMS v5
+## Tạo App mới (chỉ khi cần)
+Tạo repository GitHub, tải toàn bộ thư mục giải nén như bước trên, import repository vào Netlify. Cấu hình sẵn: publish public, functions netlify/functions, Node 22; lệnh build trong netlify.toml. Netlify cài dependency từ package.json. Có 6 Functions: catalog, image, upload, video, video-upload, articles. Kiểm tra trạng thái deploy và credits. Nếu deploy bị pause do hết credits, cần chờ kỳ mới/giải quyết theo Netlify trước khi có bản live mới.
 
-**Đang dùng TRUCKER GEAR? Hãy đọc UPGRADE_V5_VI.md trước.** Không tạo app mới hoặc đặt lại dữ liệu.
+## Đăng nhập
+Vào Manage → Keys and secrets (hoặc Project configuration → Environment variables).
+- Name chính xác: ADMIN_PASSWORD
+- Chọn Contains secret values. Live app (Production): mật khẩu mới riêng của bạn, 8–24 ký tự ASCII không khoảng trắng; khuyến nghị ngẫu nhiên 16–24 ký tự.
+- Scope bao gồm Functions. Save rồi redeploy nếu cần; không đặt mật khẩu vào GitHub.
+Mở https://TEN-APP.netlify.app/admin/ và nhập mật khẩu. Nếu đã cài trên App cũ và vẫn giữ App đó, thường không cần nhập biến lại. Không dùng mật khẩu đã lộ trong ảnh hoặc chat. Kiểm tra đăng nhập sai bị từ chối trước khi công khai. Bản xem trước offline không kết nối dữ liệu thật.
 
+## Quản lý sản phẩm
+- Sản phẩm → + Thêm sản phẩm hoặc Sửa. Điền tên, danh mục, bộ phim, mô tả ngắn, mô tả chi tiết tối đa 5.000 ký tự, link Amazon Affiliate. Link riêng được giữ nguyên; không có link thì chuyển sang kết quả tìm kiếm Amazon. Tracking ID chung trong Hình ảnh & cài đặt.
+- Chọn tối đa 8 ảnh JPG/PNG/WebP từ máy; ảnh đầu tiên là ảnh bìa. Giữ chuột trên ảnh rồi kéo và thả vào vị trí mới; kéo ảnh lên đầu để làm ảnh bìa. Có thể dùng nút mũi tên thay thế, thêm hoặc xóa từng ảnh. Bấm Lưu sản phẩm để lưu thứ tự mới. Ảnh tối đa 2 MB sau nén. Chỉ dùng ảnh được phép.
+- Tùy chọn video review: MP4 tối đa 15 MB hoặc link YouTube (video phải cho phép nhúng). Video dài nên dùng YouTube; dùng MP4 H.264/AAC. Không dùng clip phim, nhạc, ảnh sản phẩm mà bạn không có quyền.
+- Lưu sản phẩm. Khách bấm ảnh/tên mở trang chi tiết; sản phẩm có link riêng sẽ có Checkout on Amazon và công bố hoa hồng. Không có thanh toán trực tiếp trên OUTLAW GEAR.
 
-## 1. Những gì có trong bản này
+## Quản lý Film Journal
+- Bài viết — Film Journal → + Thêm bài viết. Nhập tiêu đề, phim/series, chủ đề, loại bài (Film guides, Vehicles, Characters, Behind the scenes hoặc loại tự đặt), giới thiệu, nội dung, ảnh bìa có sẵn hoặc tải mới.
+- Nội dung tối đa 16.000 ký tự, tối đa 100 bài; dùng ## cho tiêu đề lớn, ### cho tiêu đề nhỏ, - cho gạch đầu dòng và dòng trống giữa đoạn.
+- Thêm tối đa 5 nguồn HTTPS, mỗi dòng “Tên nguồn | URL”. Link affiliate Amazon và nhãn nút tùy chọn.
+- Bỏ chọn hiển thị để lưu bản nháp, hoặc chọn để xuất bản. Sửa, ẩn, xóa, đổi thứ tự và xuất JSON. Không cần deploy lại mỗi lần lưu.
+- Mỗi ảnh/tên phim ở Movie legends dẫn đến bài giới thiệu tương ứng. Nếu bài đó bị ẩn/xóa, hệ thống tìm bài công khai khác về cùng phim. Khi không còn bài công khai, trang báo không có bài. Bộ lọc Film Journal lọc theo phim và loại bài.
 
-- **V5: Nhập hàng loạt sản phẩm trong Admin bằng Excel (.xlsx) và ZIP ảnh/video.** Xem trước, kiểm tra trùng, thêm/cập nhật theo SKU, lưu theo nhóm. Có file Excel mẫu để tải trực tiếp. Xem UPGRADE_V5_VI.md.
-
-- The Rigs Journal: bài viết theo hãng xe, trang đọc riêng, Admin quản lý nội dung, ảnh, nguồn, bản nháp và link Amazon.
-
-
-- Trang bán hàng tiếng Anh cho người xem Mỹ, giữ banner Peterbilt/Kenworth, tông than và cam, bộ lọc và tìm kiếm.
-- Trang chi tiết sản phẩm riêng, gallery 1–8 ảnh, phóng to, mô tả dài, video MP4 tối đa 15 MB hoặc YouTube, nút Checkout on Amazon và công bố affiliate.
-- Trang quản trị tiếng Việt: thêm, sửa, xóa, ẩn/hiện, sắp thứ tự sản phẩm, sửa mô tả và link Amazon Affiliate, tải ảnh sản phẩm.
-- Cài đặt chung: Amazon Tracking ID, thay ảnh banner/2 xe, gắn YouTube và Facebook.
-- Dữ liệu được lưu trên Netlify Blobs. Bấm lưu trong Admin là cập nhật dữ liệu online; không cần sửa code, push GitHub hay deploy lại mỗi lần.
-- Không có mật khẩu mặc định. Khách chỉ đọc danh mục; mọi thao tác sửa/xóa/tải ảnh đều được kiểm tra mật khẩu phía server.
-
-## 2. Triển khai lần đầu (khuyên dùng GitHub + Netlify)
-
-Cần có tài khoản GitHub và Netlify. Không cần cài WordPress. Không cần cài Node hay biết lập trình để làm bằng giao diện web.
-
-### Bước A. Giải nén gói ZIP
-
-Mở thư mục đã giải nén. Ngay bên trong phải thấy:
-
-- public/ (index.html, admin/, assets/)
-- netlify/ (functions/, lib/)
-- package.json
-- netlify.toml
-- README_VI.md
-- tests/
-
-Đừng tải riêng file index.html hoặc chỉ thư mục public lên Netlify Drop: sẽ không có backend quản trị và lưu ảnh.
-
-### Bước B. Tải bộ mã lên GitHub
-
-1. Truy cập https://github.com/new và đăng nhập.
-2. Repository name: trucker-gear-cms. Chọn Private nếu muốn giữ mã nguồn riêng.
-3. Create repository.
-4. Trong repo trống, chọn uploading an existing file (hoặc Add file → Upload files).
-5. Mở thư mục đã giải nén và kéo TOÀN BỘ nội dung bên trong (các thư mục và file) vào trang upload. Không tải file ZIP nguyên vẹn, không để toàn bộ project nằm trong thư mục con.
-6. Chọn Commit changes. Kiểm tra package.json và netlify.toml ở cấp gốc.
-
-### Bước C. Kết nối Netlify
-
-1. Truy cập https://app.netlify.com và đăng nhập.
-2. Nếu CHƯA có website: Add new project / Add new app → Import an existing project / Import a Git repository → GitHub.
-3. Nếu ĐÃ có website TRUCKER GEAR muốn giữ địa chỉ: mở project đó → Project configuration → Developer settings → Continuous deployment → Repository → Link repository (hoặc Link to a different repository).
-4. Cấp quyền truy cập repo vừa tạo, chọn trucker-gear-cms rồi nhánh main.
-5. Cấu hình đã có sẵn trong netlify.toml:
-   - Base directory: để trống (gốc repository).
-   - Publish directory: public.
-   - Functions directory: netlify/functions.
-   - Build command: xem netlify.toml (kiểm tra JavaScript và chạy test).
-   - Netlify tự cài @netlify/blobs khi build.
-6. Tiếp tục Deploy/Publish. Nếu Netlify hỏi website riêng tư/công khai, chọn public cho trang bán hàng, nhưng không để lộ mật khẩu.
-7. Chờ trạng thái Published. Mở đường dẫn .netlify.app thực tế của dự án. Tên miền phụ phụ thuộc khả dụng.
-
-### Bước D. Tạo mật khẩu quản trị (BẮT BUỘC)
-
-1. Vào Project configuration (App settings) → Environment variables.
-2. Chọn Add a variable / New variable.
-3. Key: ADMIN_PASSWORD
-4. Value: tự tạo một mật khẩu NGẪU NHIÊN duy nhất 8–24 ký tự ASCII (chữ, số, ký hiệu không có khoảng trắng). Khuyến nghị 16–24 ký tự và dùng trình quản lý mật khẩu.
-5. Đánh dấu sensitive/secret nếu có. Nếu được chọn scope, chọn Functions; ưu tiên giá trị chỉ ở Production. Gói Free có thể không cho đặt scope riêng.
-6. Lưu. Vào Deploys → Trigger deploy / Deploy project để áp dụng biến môi trường.
-7. KHÔNG điền mật khẩu vào HTML, GitHub, file ZIP, đường dẫn URL hoặc gửi mật khẩu qua chat. Không dùng mật khẩu ví dụ. Đăng nhập chỉ ở HTTPS tên miền chính thức của bạn.
-
-### Bước E. Đăng nhập
-
-Ví dụ (thay bằng domain thực tế):
-- Khách: https://TEN-SITE.netlify.app/
-- Quản trị: https://TEN-SITE.netlify.app/admin/
-
-Nhập ADMIN_PASSWORD. Lần đầu sẽ thấy sáu mục sản phẩm mẫu. Không dùng lưu trữ trình duyệt để giữ mật khẩu: mỗi khi tải lại trang, bạn cần đăng nhập lại.
-
-## 3. Cách sử dụng hằng ngày
-
-### Nhập hàng loạt sản phẩm
-
-Chọn **Nhập Excel + ZIP** ở trang Sản phẩm. Tải mẫu, điền sheet Products, ghép ảnh theo thư mục, kiểm tra rồi nhập các dòng hợp lệ. Xem hướng dẫn chi tiết trong UPGRADE_V5_VI.md.
-
-### Thêm sản phẩm
-
-1. Đăng nhập /admin/.
-2. Bấm + Thêm sản phẩm.
-3. Điền tên, danh mục (có thể gõ danh mục mới), mô tả tiếng Anh, link affiliate Amazon.
-4. Chọn 1–8 ảnh JPG/PNG/WebP từ máy tính; đổi thứ tự để chọn ảnh bìa, điền mô tả ảnh nếu muốn. Thêm mô tả chi tiết (tối đa 5.000 ký tự) và video MP4/YouTube nếu có.
-5. Chọn Hiển thị trên website.
-6. Bấm Lưu sản phẩm; đợi thông báo thành công rồi làm mới trang công khai.
-
-### Sửa, ẩn, xóa, sắp thứ tự
-
-- Sửa: đổi thông tin, đường dẫn, hình ảnh. Ảnh và video không thay đổi sẽ được giữ nguyên.
-- Ẩn/Hiện: thay trạng thái hiển thị cho khách, không mất nội dung.
-- Xóa: xác nhận; sản phẩm bị loại khỏi danh mục. Ảnh đã tải vẫn được giữ trong Blobs để không làm hỏng ảnh dùng chung.
-- ↑ / ↓: thay thứ tự sản phẩm trên trang chủ.
-- Tải dữ liệu mới: dùng nếu có cảnh báo xung đột do chỉnh ở hai tab.
-- Xuất dữ liệu JSON: bản sao thông tin danh mục và đường dẫn ảnh, không tự tải các tệp ảnh. Để sao lưu ảnh thật, tải các blob riêng từ giao diện Netlify.
-
-### Hình ảnh & cài đặt
-
-Có thể thay banner, Peterbilt/Kenworth, thêm YouTube/Facebook và Amazon Tracking ID. Bấm Lưu cài đặt.
-
-Link sản phẩm riêng được ưu tiên. Nếu để trống, nút dẫn đến trang tìm kiếm Amazon với Tracking ID chung (nếu đã nhập). Dùng link chính thức do Amazon Associates cấp và kiểm tra theo chương trình của bạn trước khi quảng bá.
-
-## 4. Lưu ý vận hành
-
-- Cần có Netlify Functions + Netlify Blobs để quản trị online. Mở index.html trực tiếp trên máy chỉ xem được 6 mẫu ban đầu; admin offline không hoạt động.
-- Gói này dùng Netlify Blobs site-wide, dữ liệu được giữ giữa các lần redeploy trên CÙNG project Netlify. Không xóa project nếu chưa sao lưu.
-- Dung lượng mỗi ảnh tối đa 2 MB sau nén; hỗ trợ tối đa 250 sản phẩm. Ảnh đã tải có URL công khai, không tải tài liệu riêng tư.
-- Các hình ảnh sản phẩm và xe ban đầu là ảnh minh họa AI. Hãy dùng ảnh bạn có quyền sử dụng; không tự sao chép hình ảnh/giá/review Amazon trái điều khoản.
-- Trang quản trị một người dùng, bảo vệ bởi mật khẩu máy chủ; không có hệ thống đa tài khoản/khôi phục mật khẩu. Đổi mật khẩu bằng cập nhật biến ADMIN_PASSWORD rồi deploy lại.
-- Gói Free có hạn mức credit, request, băng thông, compute và deploy tùy điều khoản của Netlify; kiểm tra Billing/Usage. Không cam kết miễn phí vô hạn.
-- Mỗi chỉnh sửa nội dung lưu trực tiếp vào Blobs, không tạo production deploy mới. Các thay đổi mã nguồn mới cần GitHub/redeploy.
-- Nếu trang web báo không tải được danh mục, kiểm tra Functions đã deploy, netlify.toml và log của hàm catalog.
-- Nếu admin báo chưa cấu hình, kiểm tra ADMIN_PASSWORD, môi trường production và đã redeploy.
-- Nếu muốn quay lại phiên bản mã nguồn cũ, Netlify có thể rollback deploy; dữ liệu Blobs không tự quay về phiên bản cũ khi rollback.
-
-## 5. Kiểm thử
-
-Đã chạy 28 kiểm thử Node với kho lưu trữ mô phỏng và bổ sung kiểm tra luồng Excel/ZIP qua DOM/API mô phỏng. Chưa kiểm thử qua trình duyệt thật hoặc tài khoản Netlify/CDN thật; sau triển khai hãy nhập thử 2–5 sản phẩm ẩn trước khi đưa lên trang công khai. 
-
-Tài liệu chính thức: 
-https://docs.netlify.com/start/quickstarts/deploy-from-repository/
-https://docs.netlify.com/build/git-workflows/repo-permissions-linking/
-https://docs.netlify.com/build/functions/environment-variables/
-https://docs.netlify.com/build/data-and-storage/netlify-blobs/
+## Lỗi thường gặp
+- /api/catalog phải trả JSON. /api/articles phải trả danh sách bài viết. Nếu lỗi, kiểm tra Netlify Functions, dependency, log và credits.
+- HTTP 409: dữ liệu đã đổi tại nơi khác, tải lại trước khi lưu.
+- Admin chưa cấu hình: kiểm tra ADMIN_PASSWORD, Production và Functions scope; deploy lại.
+- Xem xét mức dùng Blobs/Functions/băng thông của Netlify; video có thể dùng nhiều credits. Không thử ghi/xóa từ Deploy Preview trên cùng App chứa dữ liệu thật.
+- Giới hạn sản phẩm 250. Sản phẩm và bài viết lưu riêng; xóa mục không tự dọn file media cũ để tránh xóa tài nguyên đang dùng.

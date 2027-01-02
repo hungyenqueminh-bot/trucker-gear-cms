@@ -1,6 +1,6 @@
 function v6FillSubcats(){
  const c=TG6.categoryOf({category:$('category').value});
- const subs=[...new Set([...(TG6.TAXONOMY[c]||[]),...(catalog?.products||[]).filter(p=>TG6.categoryOf(p)===c).map(p=>p.subcategory).filter(Boolean)])];
+ const subs=[...new Set([...TG6.filmTypes($('movie').value),...(TG6.TAXONOMY[c]||[]),...(catalog?.products||[]).filter(p=>TG6.categoryOf(p)===c).map(p=>p.subcategory).filter(Boolean)])];
  $('v6Subcategories').replaceChildren(...subs.map(s=>new Option(s,s)));
 }
 function v6AsinPreview(){
@@ -38,7 +38,7 @@ function v6BulkCheck(plan,products){
 'use strict';
 const $=id=>document.getElementById(id);
 let catalog=null,revision='',busy=false,editingId=null,previewUrls=new Map(),settingsDirty=false;
-const imageKeys=['hero','peterbilt','kenworth'];
+const imageKeys=['hero','bandit','convoy','dukes'];
 const editor=$('editor');
 let gallery=[],galleryUrls=[],uploadedVideo='',galleryDrag=null;
 const VIDEO_CHUNK=2*1024*1024,VIDEO_MAX=15*1024*1024;
@@ -65,7 +65,7 @@ function preview(inputId,previewId,fallback){
 function releasePreviews(){for(const u of previewUrls.values())URL.revokeObjectURL(u);previewUrls.clear()}
 async function api(path,options={}){
  const headers=new Headers(options.headers||{});
- headers.set('X-TruckerGear-Admin','1');
+ headers.set('X-OutlawGear-Admin','1');
  let response;try{response=await fetch(path,{...options,headers,credentials:'same-origin',cache:'no-store'})}catch{throw Error('Mất kết nối khi gọi '+path.split('?')[0]+'. Kiểm tra mạng rồi kiểm tra lại dữ liệu.')}
  let body;try{body=await response.json()}catch{throw Error(path.split('?')[0]+' trả về HTTP '+response.status+' và phản hồi không phải JSON. Mã yêu cầu: '+(response.headers.get('x-nf-request-id')||'không có'))}
  if(!response.ok){const err=Error(path.split('?')[0]+' (HTTP '+response.status+'): '+(body.error||'Lỗi máy chủ.'));err.status=response.status;throw err}
@@ -176,7 +176,7 @@ function renderProducts(){
  filter.replaceChildren(new Option('Tất cả danh mục',''),...cats.map(c=>new Option(c,c)));
  filter.value=cats.includes(old)?old:'';
  const term=$('search').value.trim().toLowerCase(),rows=$('productRows');rows.replaceChildren();
- const visible=list.filter(p=>(!filter.value||p.category===filter.value)&&(p.name+' '+p.category+' '+p.description).toLowerCase().includes(term));
+ const visible=list.filter(p=>(!filter.value||p.category===filter.value)&&(p.name+' '+p.category+' '+p.movie+' '+p.description).toLowerCase().includes(term));
  $('empty').hidden=visible.length!==0;
  const ids=visible.map(item=>item.id);
  for(const [index,item] of visible.entries()){
@@ -184,13 +184,13 @@ function renderProducts(){
   const td1=document.createElement('td'),wrap=document.createElement('div');wrap.className='product-name';
   const img=document.createElement('img');img.className='thumb';img.src=item.image;img.alt=item.alt;img.loading='lazy';
   const name=document.createElement('div');name.append(text('strong',item.name),text('small','SKU: '+item.id,'sku-label'),text('small',(item.images?.length||1)+' ảnh'+(item.video||item.youtubeId?' · Có video':'')),text('small',item.description.length>72?item.description.slice(0,72)+'…':item.description));if(item.featured)name.append(text('small','★ Featured Gear','v6-admin-tag'));name.append(text('small',TG6.inferSub(item)+(TG6.asinFrom(item.affiliateUrl)?' · ASIN '+TG6.asinFrom(item.affiliateUrl):'')));wrap.append(productGrip(tr,item,ids),img,name);td1.append(wrap);
-  const category=text('td',item.category);
+  const category=text('td',item.category+' / '+(item.movie||'Classic road culture'));
   const link=document.createElement('td');link.className='link-state';
-  if(item.affiliateUrl){const a=text('a','Mở Amazon ↗');a.href=item.affiliateUrl;a.target='_blank';a.rel='noopener noreferrer';link.append(a)}
+  if(item.affiliateUrl){const a=text('a',(item.affiliateLabel||'Mở liên kết')+' ↗');a.href=item.affiliateUrl;a.target='_blank';a.rel='noopener noreferrer';link.append(a)}
   else link.append(text('small','Tìm kiếm Amazon'));
   const state=document.createElement('td');state.append(text('span',item.enabled?'Đang hiện':'Đã ẩn','pill'+(item.enabled?'':' off')));
   const ops=document.createElement('td'),actions=document.createElement('div');actions.className='actions';
-  if(item.enabled){actions.append(action('Xem',()=>window.open('/#product?id='+encodeURIComponent(item.id),'_blank','noopener')))}
+  if(item.enabled){actions.append(action('Xem',()=>window.open('/product.html?id='+encodeURIComponent(item.id),'_blank','noopener')))}
   actions.append(action('Sửa',()=>openEditor(item)),action(item.enabled?'Ẩn':'Hiện',()=>toggle(item.id)),action('Xóa',()=>remove(item.id),'action del'));
   const up=action('↑',()=>reorderVisibleProducts(ids,item.id,ids[index-1],false),'action','Chuyển lên');
   const down=action('↓',()=>reorderVisibleProducts(ids,item.id,ids[index+1],true),'action','Chuyển xuống');
@@ -205,6 +205,7 @@ function switchTab(tab){
  if(busy&&tab!=='products')return;
  for(const node of document.querySelectorAll('[data-tab]'))node.classList.toggle('active',node.dataset.tab===tab);
  $('productsPanel').hidden=tab!=='products';$('settingsPanel').hidden=tab!=='settings';$('articlesPanel').hidden=tab!=='articles';
+ if(tab==='settings')fillCoverFilms();
  if(tab==='articles')loadRigArticles();
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
@@ -236,7 +237,9 @@ function openEditor(item=null){
  $('editorTitle').textContent=item?'Sửa sản phẩm':'Thêm sản phẩm';
  $('editForm').reset();message('editorError');
  $('details').value=item?.details||'';
- $('name').value=item?.name||'';$('category').value=item?.category||'';$('description').value=item?.description||'';$('affiliate').value=item?.affiliateUrl||'';$('query').value=item?.query||'';$('alt').value=item?.alt||'';$('enabled').checked=item?.enabled??true;
+ $('movie').value=item?.movie||'Classic road culture';
+ $('movieOptions').replaceChildren(...[...new Set(['Smokey and the Bandit','Convoy','The Dukes of Hazzard','Classic road culture',...catalog.products.map(p=>p.movie)])].filter(Boolean).map(m=>new Option(m,m)));
+ $('name').value=item?.name||'';$('category').value=item?.category||'';$('description').value=item?.description||'';$('affiliate').value=item?.affiliateUrl||'';$('productLinkLabel').value=item?.affiliateLabel||'';updateLinkCaption();$('query').value=item?.query||'';$('alt').value=item?.alt||'';$('enabled').checked=item?.enabled??true;
  const cats=[...new Set([...TG6.CATEGORY_ORDER,...catalog.products.map(p=>p.category)])];
  $('categories').replaceChildren(...cats.map(c=>new Option(c,c)));
  gallery=(item?.images?.length?item.images:item?.image?[item.image]:[]).map(path=>({path}));
@@ -398,7 +401,7 @@ $('editForm').addEventListener('submit',async e=>{
    video=uploadedVideo;
   }
   message('uploadProgress','Đang lưu dữ liệu sản phẩm…');
-  const item={...(existing||{}),...v6Fields(existing),id:existing?.id||crypto.randomUUID(),name:$('name').value.trim(),category:$('category').value.trim(),description:$('description').value.trim(),details:$('details').value.trim(),affiliateUrl:$('affiliate').value.trim(),query:$('query').value.trim(),image:images[0],images,video,youtubeId,alt:$('alt').value.trim(),enabled:$('enabled').checked};
+  const item={...(existing||{}),...v6Fields(existing),id:existing?.id||crypto.randomUUID(),name:$('name').value.trim(),category:$('category').value.trim(),movie:$('movie').value.trim(),description:$('description').value.trim(),details:$('details').value.trim(),affiliateUrl:$('affiliate').value.trim(),affiliateLabel:$('productLinkLabel').value.trim(),query:$('query').value.trim(),image:images[0],images,video,youtubeId,alt:$('alt').value.trim(),enabled:$('enabled').checked};
   const next=structuredClone(catalog);
   const idx=next.products.findIndex(p=>p.id===item.id);
   if(idx>=0) next.products[idx]=item;else next.products.unshift(item);
@@ -407,7 +410,50 @@ $('editForm').addEventListener('submit',async e=>{
  }catch(e){message('editorError',e.message,true)}
  finally{$('saveProduct').textContent='Lưu sản phẩm';setBusy(false);message('uploadProgress');if(editor.open){renderGallery();renderVideoMode()}renderProducts()}
 });
+function fillCoverFilms(){
+ const select=$('coverFilm'),previous=select.value;
+ const covers=catalog.settings.collectionCovers||[];
+ const films=new Set(['Smokey and the Bandit','Convoy','The Dukes of Hazzard','Classic road culture',...catalog.products.map(p=>p.movie),...covers.map(c=>c.film)]);
+ select.replaceChildren(new Option('Tất cả phim (trang shop chung)',''),...[...films].filter(Boolean).map(f=>new Option(f,f)));
+ select.value=films.has(previous)?previous:'';
+ fillCoverGroups();
+}
+function fillCoverGroups(){
+ const film=$('coverFilm').value,select=$('coverGroup'),previous=select.value;
+ const matching=catalog.products.filter(p=>!film||(p.movie||'Classic road culture')===film);
+ const groups=new Set([...(film?TG6.filmTypes(film):TG6.CATEGORY_ORDER),...matching.map(p=>TG6.collectionGroup(p,film)),...(catalog.settings.collectionCovers||[]).filter(c=>c.film===film).map(c=>c.group)]);
+ select.replaceChildren(...[...groups].map(g=>new Option(g,g)));
+ if(groups.has(previous))select.value=previous;
+ refreshCover();
+}
+function refreshCover(){
+ $('coverFile').value='';
+ const path=TG6.collectionCover(catalog.settings,$('coverFilm').value,$('coverGroup').value);
+ preview('coverFile','coverPreview',path);
+ $('coverNotice').textContent='';
+}
+$('coverFilm').addEventListener('change',fillCoverGroups);
+$('coverGroup').addEventListener('change',refreshCover);
+$('coverFile').addEventListener('change',()=>preview('coverFile','coverPreview',TG6.collectionCover(catalog.settings,$('coverFilm').value,$('coverGroup').value)));
+async function saveCover(reset){
+ const film=$('coverFilm').value,group=$('coverGroup').value,file=$('coverFile').files[0];
+ if(busy||!group)return;
+ if(!reset&&!file){$('coverNotice').textContent='Hãy chọn ảnh trước khi lưu.';return}
+ setBusy(true);
+ const controls=[$('coverFilm'),$('coverGroup'),$('coverFile')];controls.forEach(node=>node.disabled=true);
+ try{
+  const next=structuredClone(catalog);
+  const covers=(next.settings.collectionCovers||[]).filter(c=>c.film!==film||c.group!==group);
+  if(!reset)covers.push({film,group,image:await upload(file)});
+  next.settings.collectionCovers=covers;
+  await save(next);refreshCover();$('coverNotice').textContent='Đã lưu ảnh bìa cho '+group+'.';
+ }catch(e){$('coverNotice').textContent=e.message}
+ finally{setBusy(false);controls.forEach(node=>node.disabled=false)}
+}
+$('collectionCoverForm').addEventListener('submit',e=>{e.preventDefault();return saveCover(false)});
+$('coverReset').addEventListener('click',()=>saveCover(true));
 function syncSettings(){
+ fillCoverFilms();
  const s=catalog.settings;$('tracking').value=s.trackingId||'';$('youtube').value=s.youtube||'';$('facebook').value=s.facebook||'';
  for(const k of imageKeys){$(k+'File').value='';preview(k+'File',k+'Preview',s[k])}
  settingsDirty=false;
@@ -426,12 +472,17 @@ $('settingsForm').addEventListener('submit',async e=>{
 });
 $('export').addEventListener('click',()=>{
  const blob=new Blob([JSON.stringify(catalog,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=u;a.download='trucker-gear-catalog-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ a.href=u;a.download='cb-rewind-catalog-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 });
 window.addEventListener('beforeunload',e=>{if(settingsDirty||editor.open||$('articleEditor').open||$('bulkDialog')?.open){e.preventDefault();e.returnValue=''}});
 
 
 $('category').addEventListener('input',v6FillSubcats);
+$('movie').addEventListener('input',v6FillSubcats);
+function updateLinkCaption(){
+ $('productUrlCaption').textContent=$('productLinkLabel').value.trim()||'Liên kết sản phẩm';
+}
+$('productLinkLabel').addEventListener('input',updateLinkCaption);
 $('affiliate').addEventListener('input',v6AsinPreview);
 const v6Dialog=$('v6Stats');let v6Stats={items:[],total:0};
 function v6StatsRender(){
@@ -440,7 +491,7 @@ function v6StatsRender(){
  $('v6StatRows').replaceChildren(...rows)
 }
 
-$('v6StatsOpen').addEventListener('click',()=>{let counts=new Map();try{counts=new Map(JSON.parse(sessionStorage.getItem('tg61-clicks')||'[]'))}catch{} v6Stats.items=catalog.products.map(p=>({name:p.name,count:counts.get(p.id)||0}));v6Stats.total=v6Stats.items.reduce((n,p)=>n+p.count,0);v6StatsRender();v6Dialog.showModal()});
+$('v6StatsOpen').addEventListener('click',()=>{let counts=new Map();try{counts=new Map(JSON.parse(sessionStorage.getItem('og-clicks')||'[]'))}catch{} v6Stats.items=catalog.products.map(p=>({name:p.name,count:counts.get(p.id)||0}));v6Stats.total=v6Stats.items.reduce((n,p)=>n+p.count,0);v6StatsRender();v6Dialog.showModal()});
 $('v6StatsClose').onclick=$('v6StatsDone').onclick=()=>v6Dialog.close();
 
 

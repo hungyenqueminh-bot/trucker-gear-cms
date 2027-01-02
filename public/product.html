@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171816">
-<title>Product details | Trucker Gear</title>
-<meta name="description" content="Discover practical gear for the long haul. Product images, information, and Amazon links.">
+<title>Product details | CB Rewind</title>
+<meta name="description" content="Discover classic road movie collectibles and garage gear. Product images, information, and Amazon links.">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/seed.js" defer></script>
+<script src="assets/shopping-core.js" defer></script>
 <script src="assets/product.js" defer></script>
 </head>
 <body class="detail-page">
-<div class="top"><div class="wrap"><span class="mono"><b>USA</b> &nbsp; / &nbsp; Gear for life on the road</span><span>Independent gear guide</span></div></div>
-<header><div class="wrap nav">
-<a class="logo" href="./" aria-label="Trucker Gear home"><span class="mark">TG</span><span class="logo-name">TRUCKER<em>GEAR</em><small>BUILT FOR THE LONG HAUL</small></span></a>
-<nav class="navlinks detail-nav" aria-label="Main navigation"><a href="./#gear">Shop gear</a><a href="./#rigs">The rigs</a><a href="./#road-ready">Road ready</a></nav>
-<a class="button outline" href="./#gear">All gear ↗</a>
+<div class="topline"><div class="wrap"><span>INDEPENDENT AMERICAN ROAD CULTURE</span><span class="top-right">CLASSIC MOVIES · COLLECTIBLES · GARAGE GEAR</span></div></div>
+<header class="site-header"><div class="wrap nav">
+<a href="./" class="logo" aria-label="CB Rewind home"><span class="logo-mark">CB</span><span class="logo-type"><strong>CB<span> REWIND</span></strong><small>LEGENDS NEVER RUST</small></span></a>
+<nav class="navlinks detail-nav" aria-label="Main navigation"><a href="./#movies">Movie legends</a><a href="./#rigArticles">Film journal</a><a href="./#shop" data-reset>Shop gear</a><a href="./#garage">Garage &amp; gifts</a><a href="./#about">Our story</a></nav>
+<a class="button button-small nav-cta" href="./#shop" data-reset>Shop the collection <span>↗</span></a>
+
 </div></header>
 <main class="wrap detail-main">
-<nav class="crumb" aria-label="Breadcrumb"><a href="./#gear">← All gear</a><span id="crumbCat"></span><span id="crumbName"></span></nav>
+<nav class="crumb" aria-label="Breadcrumb"><a href="./#shop">← All gear</a><a id="crumbCat" href="index.html#shop"></a><span id="crumbName"></span></nav>
 <p id="detailStatus" class="detail-status" role="status">Loading gear…</p>
 <article id="productDetail" hidden>
 <div class="detail-grid">
@@ -34,21 +36,21 @@
 <a id="reviewJump" class="review-jump" href="#reviewSection" hidden>▶ Watch the product review</a>
 <div class="amazon-box">
 <p class="amazon-box-heading">Available on Amazon</p>
-<p>Check the current price, specifications and availability on Amazon.</p>
-<a id="amazonCheckout" class="button amazon-button" target="_blank" rel="noopener noreferrer sponsored">Checkout on Amazon <span aria-hidden="true">↗</span></a>
+<p id="destinationHelp">Check the current price, specifications and availability on Amazon.</p>
+<a id="amazonCheckout" class="button amazon-button" target="_blank" rel="noopener noreferrer sponsored">Check price on Amazon <span aria-hidden="true">↗</span></a>
 <p class="commission">As an Amazon Associate I earn from qualifying purchases. We may earn a commission at no extra cost to you.</p>
 </div>
-<a href="./#gear" class="detail-back">← Continue browsing gear</a>
+<a href="./#shop" class="detail-back">← Continue browsing gear</a>
 </div>
 </div>
 <div class="detail-lower">
 <section id="descriptionSection" class="detail-section"><h2>Product overview</h2><div id="productDescription" class="product-description"></div></section>
-<section id="reviewSection" class="detail-section" hidden><h2>Video review</h2><div id="reviewMedia" class="review-media"></div><p id="reviewFallback" class="image-note" hidden></p></section>
+<section id="advancedDetails" class="detail-section" hidden></section><section id="reviewSection" class="detail-section" hidden><h2>Video review</h2><div id="reviewMedia" class="review-media"></div><p id="reviewFallback" class="image-note" hidden></p></section>
 </div>
-<section id="relatedSection" class="related detail-section" hidden><div class="section-head"><h2>More gear for the road</h2><a class="details-link" href="./#gear">Explore all gear →</a></div><div id="relatedProducts" class="related-grid"></div></section>
+<section id="relatedSection" class="related detail-section" hidden><div class="section-head"><h2>More gear for the road</h2><a class="details-link" href="./#shop">Explore all gear →</a></div><div id="relatedProducts" class="related-grid"></div></section>
 </article>
 </main>
 <dialog id="imageDialog" class="image-dialog"><button type="button" id="closeZoom" aria-label="Close image">×</button><img id="largeImage" alt=""></dialog>
-<footer class="footer detail-footer"><div class="wrap"><div class="footer-legal"><span>© <span id="detailYear"></span> TRUCKER GEAR</span><span>Independent gear guide. Not affiliated with Amazon or truck manufacturers.</span><a href="./#gear">Shop gear ↑</a></div></div></footer>
-</body>
+<footer class="footer detail-footer"><div class="wrap"><div class="footer-bottom"><span>© CB REWIND · Independent fan gear guide</span><span>Not affiliated with Amazon, film studios or vehicle manufacturers.</span><a href="./#shop">Shop gear ↑</a></div></div></footer>
+<a id="mobileAmazon" class="mobile-amazon" target="_blank" rel="noopener noreferrer sponsored" hidden>Check price on Amazon ↗</a></body>
 </html>

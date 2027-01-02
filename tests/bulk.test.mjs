@@ -33,7 +33,7 @@ test('ZIP rejects traversal, duplicate path, invalid CRC and oversized totals',a
  await assert.rejects(openZip(zipFixture({'a/x.jpg':Buffer.alloc(64)}),{maxTotal:30}),/dung lượng/);
 });
 test('actual bundled Excel template archive and workbook parts can be read',async()=>{
- const xlsx=await readFile(new URL('../public/admin/templates/TRUCKER_GEAR_Bulk_Import.xlsx',import.meta.url));
+ const xlsx=await readFile(new URL('../public/admin/templates/OUTLAW_GEAR_Bulk_Import.xlsx',import.meta.url));
  const archive=await openZip(new Blob([xlsx]),{maxSize:10*MB});
  const workbook=new TextDecoder().decode(await archive.read('xl/workbook.xml'));
  assert.match(workbook,/name="Products"/);assert.match(workbook,/name="Vi du"/);
@@ -41,7 +41,7 @@ test('actual bundled Excel template archive and workbook parts can be read',asyn
 test('preview detects duplicates, invalid links, missing media, unknown video, and defaults to hidden',async()=>{
  const zip=await openZip(zipFixture({'GB50/01.jpg':Buffer.alloc(40),'GB50/02.png':Buffer.alloc(41)}));
  const folders=indexMedia(zip);
- const rows=[row(2),row(3,{sku:'gear-1',name:'Already exists'}),row(4,{sku:'test',name:seed.products[1].name}),row(5,{sku:'bad-path',name:'No folder',image_folder:'missing'}),row(6,{sku:'bad-link',name:'Bad link',affiliateUrl:'https://amazon.com.evil.test/dp/1'}),row(7,{sku:'bad-video',name:'Bad video',video_file:'absent.mp4'})];
+ const rows=[row(2),row(3,{sku:'gear-1',name:'Already exists'}),row(4,{sku:'test',name:seed.products[1].name}),row(5,{sku:'bad-path',name:'No folder',image_folder:'missing'}),row(6,{sku:'bad-link',name:'Bad link',affiliateUrl:'http://example.test/dp/1'}),row(7,{sku:'bad-video',name:'Bad video',video_file:'absent.mp4'})];
  const plan=buildPlan(rows,folders,seed.products,{youtubeId:yid});
  assert.deepEqual(plan.map(p=>p.status),['ready','skip','skip','error','error','error']);
  assert.equal(plan[0].item.enabled,false);assert.equal(plan[0].images.length,2);
@@ -52,7 +52,7 @@ test('update exact existing SKU only when enabled; preserve images if no folder,
  const [p]=buildPlan(rows,new Map(),seed.products,{update:true,youtubeId:yid});
  assert.equal(p.status,'ready');assert.equal(p.type,'update');assert.equal(p.item.id,'gear-1');assert.equal(p.keepImages,true);
  const saved=applyBatch(seed,[{...p.item,image:p.existing.image,images:[p.existing.image]}]);
- assert.equal(saved.products.length,6);assert.equal(saved.products[0].name,'New title');assert.equal(saved.products[0].youtubeId,'AbCd1234_-x');assert.equal(saved.products[0].enabled,true);assert.deepEqual(saved.settings,seed.settings);assert.deepEqual(saved.products.slice(1),seed.products.slice(1));validateCatalog(saved);
+ assert.equal(saved.products.length,seed.products.length);assert.equal(saved.products[0].name,'New title');assert.equal(saved.products[0].youtubeId,'AbCd1234_-x');assert.equal(saved.products[0].enabled,true);assert.deepEqual(saved.settings,seed.settings);assert.deepEqual(saved.products.slice(1),seed.products.slice(1));validateCatalog(saved);
 });
 test('reject duplicate IDs and titles within workbook, conflicting video sources, and catalog overflow',async()=>{
  const folders=indexMedia(await openZip(zipFixture({'GB50/01.jpg':Buffer.alloc(50),'GB50/review.mp4':Buffer.alloc(48)})));

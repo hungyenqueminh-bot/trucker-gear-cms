@@ -19,7 +19,7 @@ const get=(store,admin=false,password=pwd)=>catalogHandler(make('/api/catalog'+(
 const put=(store,revision,catalog,headers=auth)=>catalogHandler(make('/api/catalog','PUT',{'Content-Type':'application/json',...headers},JSON.stringify({revision,catalog})),store,pwd);
 
 test('seed public, admin protected, configuration required',async()=>{
- const store=new MemoryStore();let r=await get(store);assert.equal(r.status,200);assert.equal((await r.json()).products.length,6);
+ const store=new MemoryStore();let r=await get(store);assert.equal(r.status,200);assert.equal((await r.json()).products.length,9);
  r=await catalogHandler(make('/api/catalog?admin=1'),store,pwd);assert.equal(r.status,401);
  r=await get(store,true,'');assert.equal(r.status,503);
  r=await get(store,true);assert.equal(r.status,200);assert.equal((await r.json()).revision,'seed');
@@ -42,19 +42,19 @@ test('uploaded real image; add, modify link, hide, reorder, delete and persisten
  r=await uploadHandler(make('/api/upload','POST',{'Content-Type':'image/webp',...auth},bytes),store,pwd);assert.equal(r.status,201);
  const {image}=await r.json();assert.match(image,/^\/api\/image\/[a-f0-9]{64}\.webp$/);
  r=await imageHandler(make(image),store,image.split('/').pop());assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
- let snap=await (await get(store,true)).json();snap.catalog.products.unshift({id:'additional-1',name:'Work light',category:'Accessories',description:'Portable lamp for work.',query:'work light',affiliateUrl:'https://amzn.to/example',image,alt:'Work light',enabled:true});
+ let snap=await (await get(store,true)).json();snap.catalog.products.unshift({id:'additional-1',name:'Work light',category:'Accessories',movie:'New road movie',description:'Portable lamp for work.',query:'work light',affiliateUrl:'https://amzn.to/example',image,alt:'Work light',enabled:true});
  snap.catalog.settings.trackingId='example-20';snap.catalog.settings.hero=image;snap.catalog.settings.youtube='https://www.youtube.com/@trucker';
  r=await put(store,snap.revision,snap.catalog);assert.equal(r.status,200);let next=await r.json();
- assert.equal((await (await get(store)).json()).products.length,7);assert.equal(next.catalog.products[0].affiliateUrl,'https://amzn.to/example');
+ assert.equal((await (await get(store)).json()).products.length,10);assert.equal(next.catalog.products[0].affiliateUrl,'https://amzn.to/example');assert.equal(next.catalog.products[0].movie,'New road movie');
  r=await put(store,'seed',snap.catalog);assert.equal(r.status,409);
  next.catalog.products[0].name='Updated work light';next.catalog.products[0].affiliateUrl='https://www.amazon.com/dp/B000000000?tag=example-20';
  next.catalog.products[0].enabled=false;
  r=await put(store,next.revision,next.catalog);assert.equal(r.status,200);next=await r.json();
- const live=await (await get(store)).json();assert.equal(live.products.length,6);assert.equal(live.settings.hero,image);
+ const live=await (await get(store)).json();assert.equal(live.products.length,9);assert.equal(live.settings.hero,image);
  assert.equal(next.catalog.products[0].name,'Updated work light');
  next.catalog.products=next.catalog.products.filter(x=>x.id!=='additional-1');next.catalog.products.reverse();
  r=await put(store,next.revision,next.catalog);assert.equal(r.status,200);
- const final=await(await get(store)).json();assert.equal(final.products.length,6);assert.equal(final.products[0].id,'gear-6');assert.equal(final.settings.trackingId,'example-20');
+ const final=await(await get(store)).json();assert.equal(final.products.length,9);assert.equal(final.products[0].id,'gear-9');assert.equal(final.settings.trackingId,'example-20');
 });
 test('reject unsafe data and invalid image types, allow an empty catalog',async()=>{
  const store=new MemoryStore();
@@ -68,7 +68,7 @@ test('reject unsafe data and invalid image types, allow an empty catalog',async(
 
 test('legacy catalog migrates on save without resetting product IDs, links, cover or settings',async()=>{
  const store=new MemoryStore();const old=structuredClone(seed);
- old.products[0].name='Existing NOCO listing';old.products[0].affiliateUrl='https://www.amazon.com/dp/B015TKUPIC?tag=original-20';
+ old.products[0].name='Existing collectible';old.products[0].affiliateUrl='https://www.amazon.com/dp/B015TKUPIC?tag=original-20';
  old.settings.trackingId='original-20';await store.setJSON('catalog',old);
  const prior=await(await get(store,true)).json();
  assert.equal(prior.catalog.products[0].name,old.products[0].name);
@@ -77,10 +77,12 @@ test('legacy catalog migrates on save without resetting product IDs, links, cove
  assert.equal(next.catalog.products[0].affiliateUrl,old.products[0].affiliateUrl);
  assert.deepEqual(next.catalog.products[0].images,[old.products[0].image]);
  assert.equal(next.catalog.settings.trackingId,'original-20');
+ assert.equal(next.catalog.products[0].movie,old.products[0].movie);
+ assert.equal(next.catalog.settings.bandit,old.settings.bandit);
 });
 test('gallery validates all 8 images and cover order, optional long description and YouTube ID',async()=>{
  const store=new MemoryStore();const next=structuredClone(seed),p=next.products[0];
- p.details='Details with line breaks.\nFeatures and use.';p.images=Array.from({length:8},(_,i)=>seed.products[i%6].image).reverse();p.youtubeId='AbCd1234_-x';
+ p.details='Details with line breaks.\nFeatures and use.';p.images=Array.from({length:8},(_,i)=>seed.products[i%9].image).reverse();p.youtubeId='AbCd1234_-x';
  let result=await put(store,'seed',next);assert.equal(result.status,200);let saved=await result.json();
  assert.equal(saved.catalog.products[0].images.length,8);assert.equal(saved.catalog.products[0].image,p.images[0]);assert.equal(saved.catalog.products[0].details,p.details);assert.equal(saved.catalog.products[0].youtubeId,p.youtubeId);
  const invalid=structuredClone(saved.catalog);invalid.products[0].images.push(p.image);
@@ -110,21 +112,27 @@ test('authenticated chunk upload, finalize, attach video, range streaming, missi
  assert.equal((await videoUploadHandler(make('/api/video-upload?id='+id+'&size='+(VIDEO_MAX+1)+'&part=0','POST',auth),store,pwd)).status,413);
 });
 
-test('V6.1 upgrades the stored V5 catalog in place and preserves all other products',async()=>{
- const store=new MemoryStore();
- const original=validateCatalog(seed);
- await store.setJSON('catalog',original);
- const snapshot=await (await get(store,true)).json();
- const next=structuredClone(snapshot.catalog);
- next.settings.taxonomy={Roadside:['Jump Starters','Battery Chargers']};
- Object.assign(next.products[0],{brand:'Example',subcategory:'Battery Chargers',price:49.9,featured:true});
- const result=await put(store,snapshot.revision,next);
- assert.equal(result.status,200);
- const saved=(await result.json()).catalog;
- assert.deepEqual(saved.products.slice(1),original.products.slice(1));
- assert.deepEqual(saved.products[0],next.products[0]);
- const storefront=await (await get(store)).json();
- assert.equal(storefront.products[0].price,49.9);
- assert.deepEqual(storefront.settings.taxonomy,next.settings.taxonomy);
- assert.equal((await put(store,snapshot.revision,original)).status,409);
+test('external product URL and custom button label survive catalog save and public read',async()=>{
+ const store=new MemoryStore(),catalog=structuredClone(seed);
+ const product=catalog.products[0];
+ product.affiliateUrl='https://shop.example.org/download/guide?edition=1';
+ product.affiliateLabel='Download guide';
+ assert.equal((await put(store,'seed',catalog)).status,200);
+ const published=(await (await get(store)).json()).products[0];
+ assert.equal(published.affiliateLabel,product.affiliateLabel);
+ assert.equal(published.affiliateUrl,product.affiliateUrl);
+});
+
+test('collection covers survive product reordering and remain separate per film',async()=>{
+ const store=new MemoryStore(),catalog=structuredClone(seed);
+ catalog.settings.collectionCovers=[
+  {film:'Convoy',group:'Apparel',image:'/assets/convoy.webp'},
+  {film:'Smokey and the Bandit',group:'Apparel',image:'/assets/bandit.webp'}
+ ];
+ const first=await put(store,'seed',catalog);assert.equal(first.status,200);
+ const saved=await first.json();saved.catalog.products.reverse();
+ assert.equal((await put(store,saved.revision,saved.catalog)).status,200);
+ assert.deepEqual((await (await get(store)).json()).settings.collectionCovers,catalog.settings.collectionCovers);
+ const invalid=structuredClone(catalog);invalid.settings.collectionCovers[0].image='https://example.org/unverified.jpg';
+ assert.throws(()=>validateCatalog(invalid));
 });

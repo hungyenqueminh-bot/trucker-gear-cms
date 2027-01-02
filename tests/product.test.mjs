@@ -16,7 +16,7 @@ class Element{
 async function render(data,id){
  const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,new Element('div'));return elements.get(id)};
  const document={getElementById:get,querySelector:get,createElement:tag=>new Element(tag),title:''};
- const ctx=vm.createContext({document,URL,URLSearchParams,Date,location:{protocol:'https:',search:'?id='+id},window:{TG_SEED:seed},fetch:async()=>({ok:true,json:async()=>data})});
+ const ctx=vm.createContext({document,URL,URLSearchParams,Date,location:{protocol:'https:',search:'?id='+id},window:{OG_SEED:seed},fetch:async()=>({ok:true,json:async()=>data})});
  vm.runInContext(await readFile(new URL('../public/assets/product.js',import.meta.url),'utf8'),ctx);
  await new Promise(resolve=>setImmediate(resolve));return{get,document};
 }

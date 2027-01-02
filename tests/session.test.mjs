@@ -12,7 +12,7 @@ test('login, tab reload, pre-import renewal, expiry, upload authorization and lo
  };
  const base='https://example.netlify.app';
  const password='SessionTestOnly';
- const request=(method,extra={},body)=>new Request(base+'/api/admin-session',{method,headers:{'x-truckergear-admin':'1',...extra},body});
+ const request=(method,extra={},body)=>new Request(base+'/api/admin-session',{method,headers:{'x-outlawgear-admin':'1',...extra},body});
  const start=Date.now(),life=1000*sessionLifetime;
  assert.equal(sessionLifetime,3600);
  assert.equal((await sessionHandler(request('POST',{Authorization:'Bearer invalid'}),store,password,start)).status,401);

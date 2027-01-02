@@ -1,6 +1,6 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
 import seed from './seed.mjs';
-import rigSeed from './rig-seed.mjs';
+import filmSeed from './film-seed.mjs';
 
 const SIZE_LIMIT=2*1024*1024;
 export const VIDEO_CHUNK=2*1024*1024;
@@ -20,7 +20,7 @@ function reviewId(value){
  return s;
 }
 const IMAGE_PATTERN=/^\/api\/image\/([a-f0-9]{64})\.(jpg|png|webp)$/;
-const DEFAULT_IMAGES=new Set(['/assets/hero.webp','/assets/peterbilt.webp','/assets/kenworth.webp',...seed.products.map(p=>p.image)]);
+const DEFAULT_IMAGES=new Set(['/assets/hero.webp','/assets/bandit.webp','/assets/convoy.webp','/assets/dukes.webp',...seed.products.map(p=>p.image)]);
 const MIME={'jpg':'image/jpeg','png':'image/png','webp':'image/webp'};
 const jsonHeaders={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 export function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:jsonHeaders})}
@@ -41,7 +41,7 @@ function url(value,hosts){
  const s=clean(value,2048);
  if(!s)return '';
  let u;try{u=new URL(s)}catch{throw Error('Đường dẫn HTTPS không hợp lệ.')}
- if(u.protocol!=='https:' || u.username || u.password || u.port || !hosts.includes(u.hostname))throw Error('Tên miền liên kết không được hỗ trợ.');
+ if(u.protocol!=='https:' || u.username || u.password || u.port || (hosts && !hosts.includes(u.hostname)))throw Error('Tên miền liên kết không được hỗ trợ.');
  return u.href;
 }
 function imagePath(v){
@@ -53,9 +53,18 @@ export function validateCatalog(data){
  const s=data.settings;
  const trackingId=clean(s.trackingId??'',64);
  if(trackingId&&!/^[a-zA-Z0-9-]+$/.test(trackingId))throw Error('Tracking ID chỉ được chứa chữ, số và dấu gạch nối.');
- const settings={trackingId,hero:imagePath(s.hero),peterbilt:imagePath(s.peterbilt),kenworth:imagePath(s.kenworth),
+ const settings={trackingId,hero:imagePath(s.hero),bandit:imagePath(s.bandit),convoy:imagePath(s.convoy),dukes:imagePath(s.dukes),
   youtube:url(s.youtube??'',['youtube.com','www.youtube.com','youtu.be','m.youtube.com']),
   facebook:url(s.facebook??'',['facebook.com','www.facebook.com','fb.com','m.facebook.com'])};
+ if(s.collectionCovers!==undefined){
+  if(!Array.isArray(s.collectionCovers))throw Error('Danh sách ảnh bìa không hợp lệ.');
+  const keys=new Set();
+  settings.collectionCovers=s.collectionCovers.map(c=>{
+   const film=clean(c.film,70),group=clean(c.group,70,true),key=JSON.stringify([film,group]);
+   if(keys.has(key))throw Error('Ảnh bìa collection bị trùng.');
+   keys.add(key);return {film,group,image:imagePath(c.image)};
+  });
+ }
  if(s.taxonomy!==undefined){
   if(!s.taxonomy||typeof s.taxonomy!=='object'||Array.isArray(s.taxonomy))throw Error('Danh mục không hợp lệ.');
   settings.taxonomy=Object.fromEntries(Object.entries(s.taxonomy).map(([name,subs])=>{
@@ -72,6 +81,8 @@ export function validateCatalog(data){
   const name=clean(p.name,120,true);
   const category=clean(p.category,50,true);
   if(category.toLowerCase()==='all gear')throw Error('All gear là danh mục hệ thống, vui lòng chọn tên khác.');
+  const movie=clean(p.movie??'Classic road culture',70,true);
+  if(movie.toLowerCase()==='all movies')throw Error('All movies là bộ sưu tập hệ thống.');
   const images=p.images===undefined?[imagePath(p.image)]:p.images;
   if(!Array.isArray(images)||images.length<1||images.length>8)throw Error('Mỗi sản phẩm cần 1–8 ảnh.');
   const gallery=images.map(imagePath);
@@ -86,8 +97,8 @@ export function validateCatalog(data){
    if(typeof p.price!=='number'||!Number.isFinite(p.price)||p.price<0)throw Error('Giá USD không hợp lệ.');
    extra.price=p.price;
   }
-  return {...extra,id,name,category,description:clean(p.description,700,true),details:clean(p.details??'',5000),query:clean(p.query??'',200)||name,
-   affiliateUrl:url(p.affiliateUrl??'',['amazon.com','www.amazon.com','amzn.to','a.co']),
+  return {...extra,id,name,category,movie,description:clean(p.description,700,true),details:clean(p.details??'',5000),query:clean(p.query??'',200)||name,
+   affiliateUrl:url(p.affiliateUrl??''),affiliateLabel:clean(p.affiliateLabel??'',80),
    image:gallery[0],images:gallery,video,youtubeId,alt:clean(p.alt??'',200)||name,enabled:p.enabled!==false};
  });
  return {settings,products};
@@ -120,7 +131,7 @@ export async function catalogHandler(req,store,password){
  // Existing references were already committed; re-check newly introduced
  // references in bounded parallel groups. Keeps bulk writes proportional to
  // the imported batch size rather than the entire historical catalog.
- const imageRefs=c=>new Set([c.settings.hero,c.settings.peterbilt,c.settings.kenworth,...c.products.flatMap(p=>p.images??[p.image])]);
+ const imageRefs=c=>new Set([c.settings.hero,c.settings.bandit,c.settings.convoy,c.settings.dukes,...c.products.flatMap(p=>p.images??[p.image])]);
  const previousImages=imageRefs(current.catalog),previousVideos=new Set(current.catalog.products.map(p=>p.video).filter(Boolean));
  const checks=[];
  for(const img of imageRefs(catalog)){
@@ -167,7 +178,7 @@ export async function imageHandler(req,store,id){
  if(!blob)return err('Image not found',404);
  return new Response(req.method==='HEAD'?null:blob,{headers:{'Content-Type':MIME[match[2]],'Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff','Content-Disposition':'inline'}});
 }
-export function failure(e){console.error('Trucker Gear storage request failed:',e?.message||'Unknown error');return err('Máy chủ lưu trữ đang gặp sự cố. Vui lòng thử lại.',503)}
+export function failure(e){console.error('Outlaw Gear storage request failed:',e?.message||'Unknown error');return err('Máy chủ lưu trữ đang gặp sự cố. Vui lòng thử lại.',503)}
 
 // Upload review MP4 in small immutable chunks, below the Functions request limit.
 export async function videoUploadHandler(req,store,password){
@@ -239,7 +250,7 @@ export async function videoHandler(req,store,id){
 
 // Articles are stored separately from the product catalog, so product-only
 // editors and earlier versions cannot erase editorial content.
-const ARTICLES_KEY='rig-articles-v1';
+const ARTICLES_KEY='film-articles-v1';
 function articleLink(value){
  const s=clean(value,2048,true);let u;
  try{u=new URL(s)}catch{throw Error('Đường dẫn nguồn không hợp lệ.')}
@@ -258,24 +269,24 @@ export function validateArticles(list){
   if(brand.toLowerCase()==='all stories')throw Error('Tên danh mục này được hệ thống sử dụng.');
   const sources=a.sources??[];
   if(!Array.isArray(sources)||sources.length>5)throw Error('Tối đa 5 nguồn tham khảo.');
-  return {id,title,brand,model:clean(a.model??'',100),excerpt:clean(a.excerpt,600,true),body:clean(a.body,16000,true),image:imagePath(a.image),alt:clean(a.alt??'',200)||title,enabled:a.enabled!==false,
+  return {id,title,brand,type:clean(a.type??'Film guides',50,true),model:clean(a.model??'',100),excerpt:clean(a.excerpt,600,true),body:clean(a.body,16000,true),image:imagePath(a.image),alt:clean(a.alt??'',200)||title,enabled:a.enabled!==false,
    sources:sources.map(source=>({label:clean(source.label??'',160),url:articleLink(source.url)})),
    affiliateUrl:url(a.affiliateUrl??'',['amazon.com','www.amazon.com','amzn.to','a.co']),affiliateLabel:clean(a.affiliateLabel??'',80)};
  });
 }
 async function articleSnapshot(store){
  const entry=await store.getWithMetadata(ARTICLES_KEY,{type:'json',consistency:'strong'});
- return entry?{articles:entry.data,revision:entry.etag}:{articles:structuredClone(rigSeed),revision:'seed'};
+ return entry?{articles:entry.data,revision:entry.etag}:{articles:structuredClone(filmSeed),revision:'seed'};
 }
 function articleSummary(a){const {body,sources,affiliateUrl,affiliateLabel,...summary}=a;return {...summary,minutes:Math.max(1,Math.ceil(body.trim().split(/\s+/).length/220))}}
 export async function articlesHandler(req,store,password){
  const query=new URL(req.url).searchParams,isAdmin=query.get('admin')==='1';
  if(req.method==='GET'){
   if(isAdmin){const denied=authorize(req,password);if(denied)return denied;return json(await articleSnapshot(store))}
-  const {articles}=await articleSnapshot(store),visible=articles.filter(a=>a.enabled!==false),id=query.get('id'),brand=query.get('brand');
+  const {articles}=await articleSnapshot(store),visible=articles.filter(a=>a.enabled!==false),id=query.get('id'),brand=query.get('film')||query.get('brand');
   // A featured truck opens its preferred published story, falling back
   // to the first published story of that brand when the preferred one is removed.
-  if(id||brand){const candidates=brand?visible.filter(a=>a.brand.trim().toLowerCase()===brand.trim().toLowerCase()):visible;const article=(id?candidates.find(a=>a.id===id):undefined)||(brand?candidates[0]:undefined);return article?json({article,related:visible.filter(a=>a.id!==article.id).sort((a,b)=>Number(b.brand===article.brand)-Number(a.brand===article.brand)).slice(0,3).map(articleSummary)}):err('Article not found',404)}
+  if(id||brand){const candidates=brand?visible.filter(a=>a.brand.trim().toLowerCase()===brand.trim().toLowerCase()):visible;const article=(id?candidates.find(a=>a.id===id):undefined)||(brand?candidates.find(a=>a.type==='Film guides')||candidates[0]:undefined);return article?json({article,related:visible.filter(a=>a.id!==article.id).sort((a,b)=>Number(b.brand===article.brand)-Number(a.brand===article.brand)).slice(0,3).map(articleSummary)}):err('Article not found',404)}
   return json({articles:visible.map(articleSummary)});
  }
  if(req.method!=='PUT')return err('Method not allowed',405);

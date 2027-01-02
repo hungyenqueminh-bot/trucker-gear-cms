@@ -2,7 +2,7 @@ import {randomBytes, createHmac} from 'node:crypto';
 import {authorize, json} from './core.mjs';
 
 export const sessionLifetime = 60 * 60;
-const cookieName = '__Host-truckergear-admin';
+const cookieName = '__Host-outlawgear-admin';
 
 function tokenFrom(request) {
   const entry = (request.headers.get('cookie') || '').split(';').map(s => s.trim())
@@ -18,7 +18,7 @@ function storageKey(token, password) {
 
 function allowed(request) {
   const origin = request.headers.get('origin');
-  return request.headers.get('x-truckergear-admin') === '1'
+  return request.headers.get('x-outlawgear-admin') === '1'
     && (!origin || origin === new URL(request.url).origin);
 }
 

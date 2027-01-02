@@ -106,7 +106,7 @@ export async function readWorkbook(blob){
   if(number===1){
    if(headerFound||issues.length)fail('Tiêu đề sheet Products không hợp lệ.');
    headerFound=true;
-   for(const [col,val] of cells){if(!val)continue;if([...HEADERS,'price','brand','subcategory','featured'].includes(val)){if(headerMap.has(val))fail('Cột '+val+' bị trùng.');headerMap.set(val,col)}else fail('Cột không nhận diện được: '+val)}
+   for(const [col,val] of cells){if(!val)continue;if([...HEADERS,'price','brand','subcategory','featured','movie'].includes(val)){if(headerMap.has(val))fail('Cột '+val+' bị trùng.');headerMap.set(val,col)}else fail('Cột không nhận diện được: '+val)}
    if(HEADERS.some(h=>!headerMap.has(h)))fail('Thiếu cột trong sheet Products. Giữ nguyên 12 tiêu đề của file mẫu.');
    continue;
   }
@@ -156,7 +156,7 @@ export function buildPlan(rows,folders,products,{update=false,youtubeId}={}){
   check('name',120,true);check('category',50,true);check('description',700,true);check('details',5000);check('query',200);check('alt',200);check('affiliateUrl',2048);
   if(normalized(d.category)==='all gear')errors.push('All gear là danh mục hệ thống.');
   if(nameCounts.get(keyName(d.name))>1)errors.push('Tên sản phẩm trùng trong Excel.');
-  if(d.affiliateUrl)try{const u=new URL(d.affiliateUrl);if(u.protocol!=='https:'||u.username||u.password||u.port||!['amazon.com','www.amazon.com','amzn.to','a.co'].includes(u.hostname))throw Error()}catch{errors.push('affiliateUrl: cần link HTTPS Amazon hợp lệ.')}
+  if(d.affiliateUrl)try{const u=new URL(d.affiliateUrl);if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error()}catch{errors.push('affiliateUrl: cần link HTTPS hợp lệ.')}
   let enabled=false;
   if(['true','1'].includes(normalized(d.enabled)))enabled=true;
   else if(d.enabled&&!['false','0'].includes(normalized(d.enabled)))errors.push('enabled: chỉ TRUE hoặc FALSE.');
@@ -179,6 +179,8 @@ export function buildPlan(rows,folders,products,{update=false,youtubeId}={}){
    if(!video||video.length<16||video.length>15*MB)errors.push('Không tìm thấy MP4 hợp lệ (tối đa 15 MB).');
   }
   const advanced={};
+  if(d.movie){check('movie',70);if(normalized(d.movie)==='all movies')errors.push('movie: reserved name');}
+  advanced.movie=d.movie||existing?.movie||'Classic road culture';
   for(const [key,max] of [['brand',70],['subcategory',70]])if(d[key]){check(key,max);advanced[key]=d[key]}
   if(d.price){const price=Number(d.price);if(!Number.isFinite(price)||price<0)errors.push('price: cần số USD không âm.');else advanced.price=price}
   if(d.featured){if(!['true','false','1','0'].includes(normalized(d.featured)))errors.push('featured: TRUE hoặc FALSE.');else advanced.featured=['true','1'].includes(normalized(d.featured))}
